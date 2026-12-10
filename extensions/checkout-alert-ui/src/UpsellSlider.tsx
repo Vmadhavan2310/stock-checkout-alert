@@ -8,10 +8,11 @@ export default function extension() {
 }
 
 function UpsellSlider() {
-  const { query } = shopify;
+  const { query, applyCartLinesChange } = shopify;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visibleProducts, setVisibleProducts] = useState<any[]>([]);
   const [slides, setSlides] = useState(0);
+  const [loading, setLoading] = useState(false);
 
   const handleNext = () => {
     setCurrentIndex((prev) => (prev + 1) % slides);
@@ -21,6 +22,17 @@ function UpsellSlider() {
     setCurrentIndex((prev) => (prev - 1 + slides) % slides);
   };
 
+  const handleATC = async (id: string) => {
+    setLoading(true)
+    await applyCartLinesChange({
+      type: "addCartLine",
+      merchandiseId: id,
+      quantity: 1,
+    });
+    setLoading(false);
+  };
+
+  console.log(visibleProducts);
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -119,7 +131,18 @@ function UpsellSlider() {
                   </s-grid-item>
 
                   <s-grid-item>
-                    <s-button variant="primary">Add</s-button>
+                    <s-button
+                      variant="primary"
+                      loading={loading}
+                      onClick={() =>
+                        handleATC(
+                          visibleProducts[currentIndex].variants.edges[0].node
+                            .id,
+                        )
+                      }
+                    >
+                      Add
+                    </s-button>
                   </s-grid-item>
                 </s-grid>
               </s-box>
@@ -151,7 +174,18 @@ function UpsellSlider() {
                     </s-grid-item>
 
                     <s-grid-item>
-                      <s-button variant="primary">Add</s-button>
+                      <s-button
+                      loading={loading}
+                        variant="primary"
+                        onClick={() =>
+                          handleATC(
+                            visibleProducts[currentIndex + 1].variants.edges[0]
+                              .node.id,
+                          )
+                        }
+                      >
+                        Add
+                      </s-button>
                     </s-grid-item>
                   </s-grid>
                 </s-box>

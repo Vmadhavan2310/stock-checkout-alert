@@ -13,6 +13,13 @@ try {
                             }
                         }
                     }
+                    variants(first: 1) {
+                        edges {
+                            node {
+                                id
+                            }
+                        }
+                    }    
                 }
           }`,
         {
@@ -21,6 +28,7 @@ try {
         },
         },
   );
+  console.log(resp)
   return resp?.data?.productRecommendations.slice(0, 4) ?? [];
 
 }catch{
