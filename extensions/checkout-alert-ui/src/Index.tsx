@@ -14,37 +14,16 @@ function Index() {
 
   const [isZeroInventory, setZeroInventory] = useState<boolean>(false);
 
-  //   useEffect(() => {
-  //     (async () => {
-  //       const resp = await shopify.query(`
-  //         query Recommendations($productId: ID!) {
-  //             productRecommendations(productId: $productId, intent: RELATED) {
-  //                 id
-  //                 title
-  //             }
-  //         }`,
-  //         {
-  //           variables: {
-  //             productId: "gid://shopify/Product/10433514537235",
-  //           },
-  //         },
-  //       );
-  //       console.log(resp);
-  //     })();
-  //   }, []);
-
   useEffect(() => {
     let active = true;
     let timeoutId: ReturnType<typeof setTimeout>;
 
     const checkInventory = async () => {
       try {
-        console.log("Calling API:", variantId);
-
         const token = await shopify.sessionToken.get();
 
         const response = await fetch(
-          `https://clusters-nancy-near-calm.trycloudflare.com/api/checkout-stock?variantId=${encodeURIComponent(variantId)}`,
+          `https://batman-guaranteed-graduates-festivals.trycloudflare.com/api/checkout-stock?variantId=${encodeURIComponent(variantId)}`,
           {
             method: "GET",
             headers: {

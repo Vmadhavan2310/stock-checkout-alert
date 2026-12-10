@@ -16,7 +16,7 @@ uid = "43e96ed1-ec06-dae5-57eb-fd832b5536610d3eae3f"
 # https://shopify.dev/docs/api/checkout-ui-extensions/latest/targets
 
 [[extensions.targeting]]
-module = "./src/Test.tsx"
+module = "./src/UpsellSlider.tsx"
 target = "purchase.checkout.block.render"
 
 [[extensions.targeting]]
