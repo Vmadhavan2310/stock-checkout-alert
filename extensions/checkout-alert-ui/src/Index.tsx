@@ -11,8 +11,12 @@ function Index() {
   const variantId = target.value.merchandise.id;
   const productId = target.value.merchandise.product.id;
   let zeroStockProducts: string[] = [];
-
-  const [isZeroInventory, setZeroInventory] = useState<boolean>(false);
+  const [inventoryAlert, setInventoryAlert] = useState({
+    variantId: "",
+    isZeroInventory: false,
+    isLowInventory: false,
+    inventoryQty: 0,
+  });
 
   useEffect(() => {
     let active = true;
@@ -23,7 +27,7 @@ function Index() {
         const token = await shopify.sessionToken.get();
 
         const response = await fetch(
-          `https://batman-guaranteed-graduates-festivals.trycloudflare.com/api/checkout-stock?variantId=${encodeURIComponent(variantId)}`,
+          `https://precise-cottage-staying-basketball.trycloudflare.com/api/checkout-stock?variantId=${encodeURIComponent(variantId)}`,
           {
             method: "GET",
             headers: {
@@ -39,7 +43,7 @@ function Index() {
         const data = await response.json();
 
         if (active) {
-          setZeroInventory(data.isZeroInventory);
+          setInventoryAlert(data);
         }
       } catch (error) {
         console.error("Inventory polling error:", error);
@@ -69,7 +73,7 @@ function Index() {
   useEffect(() => {
     (async () => {
       zeroStockProducts = (await storage.read("zeroProducts")) ?? [];
-      if (isZeroInventory) {
+      if (inventoryAlert.isZeroInventory) {
         zeroStockProducts.push(productId);
         await storage.write("zeroProducts", zeroStockProducts);
       } else {
@@ -77,11 +81,11 @@ function Index() {
         await storage.write("zeroProducts", zeroStockProducts);
       }
     })();
-  }, [isZeroInventory]);
-
+  }, [inventoryAlert.isZeroInventory]);
+console.log(inventoryAlert)
   return (
     <>
-      {isZeroInventory && (
+      {inventoryAlert.isZeroInventory && (
         <s-stack
           direction="inline"
           gap="large"
@@ -90,11 +94,19 @@ function Index() {
           paddingBlock="small"
         >
           <s-stack alignItems="center">
-            <s-text tone="critical">Item Out of Stock</s-text>
+          <s-text tone="critical">Item Out of Stock</s-text>
           </s-stack>
           <s-press-button pressed onClick={handleRemove}>
             Remove
           </s-press-button>
+        </s-stack>
+      )}
+      {inventoryAlert.isLowInventory && (
+        <s-stack>
+          <s-text tone="warning" type="small">
+            {" "}
+            Only {inventoryAlert.inventoryQty} left in stock
+          </s-text>
         </s-stack>
       )}
     </>

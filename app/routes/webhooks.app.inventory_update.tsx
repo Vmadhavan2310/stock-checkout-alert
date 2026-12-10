@@ -16,12 +16,11 @@ export const loader = async ({ request }: any) => {
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { payload, topic, shop, admin, session } =
-    await authenticate.webhook(request);
+  const { payload, topic, shop, admin } = await authenticate.webhook(request);
   console.log(payload, topic);
   const { inventory_item_id, location_id, updated_at, available } =
     payload as InventoryLevelPayload;
-  if (available <= 0) {
+  if (available <= 10) {
     const resp = await admin?.graphql(FETCHVARIANT, {
       variables: {
         inventory_item_id: `gid://shopify/InventoryItem/${inventory_item_id}`,
@@ -40,32 +39,67 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       location: { name: locationName },
     } = result?.data;
     if (locationName !== "Shop location") return new Response();
-
-    await db.zero_stock.upsert({
+    if (available < 0) {
+      await db.zero_stock.upsert({
+        where: {
+          variantId,
+        },
+        update: {
+          variantId,
+          productId,
+          shop,
+          created_at: new Date(updated_at),
+          updated_at: new Date(updated_at),
+          locationId: String(location_id),
+          inventoryItemId: String(inventory_item_id),
+        },
+        create: {
+          variantId,
+          productId,
+          shop,
+          created_at: new Date(updated_at),
+          updated_at: new Date(updated_at),
+          locationId: String(location_id),
+          inventoryItemId: String(inventory_item_id),
+        },
+      });
+    } else {
+      await db.low_stock.upsert({
+        where: {
+          variantId,
+        },
+        update: {
+          variantId,
+          shop,
+          inventoryQty: String(available),
+          created_at: new Date(updated_at),
+          updated_at: new Date(updated_at),
+          locationId: String(location_id),
+          inventoryItemId: String(inventory_item_id),
+        },
+        create: {
+          variantId,
+          shop,
+          inventoryQty: String(available),
+          created_at: new Date(updated_at),
+          updated_at: new Date(updated_at),
+          locationId: String(location_id),
+          inventoryItemId: String(inventory_item_id),
+        },
+      });
+      await db.zero_stock.deleteMany({
+        where: {
+          inventoryItemId: String(inventory_item_id),
+        },
+      });
+    }
+  } else {
+    await db.zero_stock.deleteMany({
       where: {
-        variantId,
-      },
-      update: {
-        variantId,
-        productId,
-        shop,
-        created_at: new Date(updated_at),
-        updated_at: new Date(updated_at),
-        locationId: String(location_id),
-        inventoryItemId: String(inventory_item_id),
-      },
-      create: {
-        variantId,
-        productId,
-        shop,
-        created_at: new Date(updated_at),
-        updated_at: new Date(updated_at),
-        locationId: String(location_id),
         inventoryItemId: String(inventory_item_id),
       },
     });
-  } else {
-    await db.zero_stock.deleteMany({
+    await db.low_stock.deleteMany({
       where: {
         inventoryItemId: String(inventory_item_id),
       },

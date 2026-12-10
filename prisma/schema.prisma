@@ -43,4 +43,14 @@ model zero_stock {
   updated_at     DateTime
 }
 
+model low_stock {
+  variantId      String @id
+  shop           String
+  inventoryQty   String
+  locationId     String
+  inventoryItemId String
+  created_at     DateTime
+  updated_at     DateTime
+}
+
  
