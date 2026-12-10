@@ -39,7 +39,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       location: { name: locationName },
     } = result?.data;
     if (locationName !== "Shop location") return new Response();
-    if (available < 0) {
+    if (available <= 0) {
       await db.zero_stock.upsert({
         where: {
           variantId,
@@ -60,6 +60,12 @@ export const action = async ({ request }: ActionFunctionArgs) => {
           created_at: new Date(updated_at),
           updated_at: new Date(updated_at),
           locationId: String(location_id),
+          inventoryItemId: String(inventory_item_id),
+        },
+      });
+
+      await db.low_stock.deleteMany({
+        where: {
           inventoryItemId: String(inventory_item_id),
         },
       });
