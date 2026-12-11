@@ -2,6 +2,31 @@ import "@shopify/ui-extensions/preact";
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
+const STOCK_API_URL =
+  "https://maiden-staff-dans-exposure.trycloudflare.com/api/checkout-stock";
+const POLL_INTERVAL_MS = 5000;
+const ZERO_PRODUCTS_KEY = "zeroProducts";
+
+type InventoryAlert = {
+  variantId: string;
+  isZeroInventory: boolean;
+  isLowInventory: boolean;
+  inventoryQty: number;
+};
+
+const INITIAL_ALERT: InventoryAlert = {
+  variantId: "",
+  isZeroInventory: false,
+  isLowInventory: false,
+  inventoryQty: 0,
+};
+
+const isSameAlert = (a: InventoryAlert, b: InventoryAlert) =>
+  a.variantId === b.variantId &&
+  a.isZeroInventory === b.isZeroInventory &&
+  a.isLowInventory === b.isLowInventory &&
+  a.inventoryQty === b.inventoryQty;
+
 export default () => {
   render(<Index />, document.body);
 };
@@ -10,29 +35,25 @@ function Index() {
   const { target, applyCartLinesChange, storage } = shopify;
   const variantId = target.value.merchandise.id;
   const productId = target.value.merchandise.product.id;
-  let zeroStockProducts: string[] = [];
-  const [inventoryAlert, setInventoryAlert] = useState({
-    variantId: "",
-    isZeroInventory: false,
-    isLowInventory: false,
-    inventoryQty: 0,
-  });
 
+  const [inventoryAlert, setInventoryAlert] =
+    useState<InventoryAlert>(INITIAL_ALERT);
+
+  // Poll stock for this variant
   useEffect(() => {
     let active = true;
     let timeoutId: ReturnType<typeof setTimeout>;
+    const controller = new AbortController();
 
     const checkInventory = async () => {
       try {
         const token = await shopify.sessionToken.get();
-
         const response = await fetch(
-          `https://precise-cottage-staying-basketball.trycloudflare.com/api/checkout-stock?variantId=${encodeURIComponent(variantId)}`,
+          `${STOCK_API_URL}?variantId=${encodeURIComponent(variantId)}`,
           {
             method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal,
           },
         );
 
@@ -40,16 +61,17 @@ function Index() {
           throw new Error(`Stock request failed: ${response.status}`);
         }
 
-        const data = await response.json();
+        const data: InventoryAlert = await response.json();
 
         if (active) {
-          setInventoryAlert(data);
+          // Keep the same reference if nothing changed -> no re-render
+          setInventoryAlert((prev) => (isSameAlert(prev, data) ? prev : data));
         }
       } catch (error) {
-        console.error("Inventory polling error:", error);
+        if (active) console.error("Inventory polling error:", error);
       } finally {
         if (active) {
-          timeoutId = setTimeout(checkInventory, 5000);
+          timeoutId = setTimeout(checkInventory, POLL_INTERVAL_MS);
         }
       }
     };
@@ -58,31 +80,52 @@ function Index() {
 
     return () => {
       active = false;
+      controller.abort();
       clearTimeout(timeoutId);
     };
   }, [variantId]);
 
-  const handleRemove = async () => {
-    await applyCartLinesChange({
-      id: target.value.id,
-      type: "removeCartLine",
-      quantity: target.value.quantity,
-    });
-  };
-
+  // Keep the shared "zeroProducts" list in sync (used by UpsellSlider)
   useEffect(() => {
+    let cancelled = false;
+
     (async () => {
-      zeroStockProducts = (await storage.read("zeroProducts")) ?? [];
-      if (inventoryAlert.isZeroInventory) {
-        zeroStockProducts.push(productId);
-        await storage.write("zeroProducts", zeroStockProducts);
-      } else {
-        zeroStockProducts = zeroStockProducts.filter((id) => id !== productId);
-        await storage.write("zeroProducts", zeroStockProducts);
+      try {
+        const current = (await storage.read<string[]>(ZERO_PRODUCTS_KEY)) ?? [];
+        if (cancelled) return;
+
+        const exists = current.includes(productId);
+
+        if (inventoryAlert.isZeroInventory && !exists) {
+          await storage.write(ZERO_PRODUCTS_KEY, [...current, productId]);
+        } else if (!inventoryAlert.isZeroInventory && exists) {
+          await storage.write(
+            ZERO_PRODUCTS_KEY,
+            current.filter((id) => id !== productId),
+          );
+        }
+      } catch (error) {
+        console.error("Storage sync failed:", error);
       }
     })();
-  }, [inventoryAlert.isZeroInventory]);
-console.log(inventoryAlert)
+
+    return () => {
+      cancelled = true;
+    };
+  }, [inventoryAlert.isZeroInventory, productId]);
+
+  const handleRemove = async () => {
+    try {
+      await applyCartLinesChange({
+        id: target.value.id,
+        type: "removeCartLine",
+        quantity: target.value.quantity,
+      });
+    } catch (error) {
+      console.error("Remove line failed:", error);
+    }
+  };
+
   return (
     <>
       {inventoryAlert.isZeroInventory && (
@@ -94,7 +137,7 @@ console.log(inventoryAlert)
           paddingBlock="small"
         >
           <s-stack alignItems="center">
-          <s-text tone="critical">Item Out of Stock</s-text>
+            <s-text tone="critical">Item Out of Stock</s-text>
           </s-stack>
           <s-press-button pressed onClick={handleRemove}>
             Remove
