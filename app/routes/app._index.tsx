@@ -99,7 +99,7 @@ export default function Index() {
                     <s-switch />
                   </div>
                 </div>
-                <div className="flex gap-4 my-4 justify-between">
+                <div className="flex gap-4 my-2 justify-between">
                   <div className="basis-2/3">
                     <h4 className="mb-2">Section title</h4>
                     <s-text-field value="You might also like" />
@@ -181,8 +181,104 @@ export default function Index() {
               </s-section>
             </s-stack>
             <s-section>
-              Lorem ipsum dolor sit amet consectetur adipisicing elit. Nobis
-              recusandae modi doloremque officiis fuga. Repellendus magnam nemo
+              <div className="w-full max-w-[460px] bg-[#e7e2d4] p-6 font-sans text-[#111111] font-[raleway]">
+                <h6 className=" font-semibold w-max text-xs">
+                  <span className="inline-block h-[10px] w-[10px] rounded-[5px] mr-[5px] bg-[#1f3a2e]" />
+                  Live checkout preview{" "}
+                </h6>
+                <div className="my-4">
+                  <div className="bg-white my-4">
+                    <s-box
+                      padding="base"
+                      borderRadius="base"
+                      borderStyle="solid"
+                    >
+                      <s-grid gridTemplateColumns="0.2fr 1fr 0.2fr" gap="base">
+                        <s-thumbnail src="https://cdn.shopify.com/static/sample-images/garnished.jpeg" />
+                        <s-stack>
+                          <s-heading>Canvas tote bag</s-heading>
+                          <s-text>Only 3 left in stock</s-text>
+                        </s-stack>
+                        <s-text>$32.00</s-text>
+                      </s-grid>
+                    </s-box>
+                  </div>
+                  <div className="bg-white my-4">
+                    <s-box
+                      padding="base"
+                      borderRadius="base"
+                      borderStyle="solid"
+                    >
+                      <s-grid gridTemplateColumns="0.2fr 1fr 0.2fr" gap="base">
+                        <s-thumbnail src="https://cdn.shopify.com/static/sample-images/teapot.jpg" />
+                        <s-stack>
+                          <s-heading>teapot</s-heading>
+                          <s-stack
+                            direction="inline"
+                            gap="base"
+                            alignItems="center"
+                          >
+                            <s-text>Item out of stock</s-text>
+                            <s-button variant="primary">Remove</s-button>
+                          </s-stack>
+                        </s-stack>
+                        <s-text>$32.00</s-text>
+                      </s-grid>
+                    </s-box>
+                  </div>
+                </div>
+              </div>
+              <section className="my-4 p-6 bg-[#12161c] text-white mr-6">
+                <h1 className="text-white pt-4 font-bold text-base">You might also like</h1>
+                <div className="my-4">
+                  <div className="bg-[#1d232c] my-4">
+                    <s-box
+                      padding="base"
+                      borderRadius="base"
+                      borderStyle="solid"
+                    >
+                      <s-grid
+                        gridTemplateColumns="auto minmax(0, 1fr) 0.5fr"
+                        gap="base"
+                        justifyContent="center"
+                        gridTemplateRows="40px"
+                        paddingBlock="base"
+                      >
+                        <s-thumbnail src="https://cdn.shopify.com/static/sample-images/garnished.jpeg" />
+                        <s-stack paddingBlockStart="small">
+                          <h2 className="text-white font-bold">Canvas tote bag</h2>
+                        </s-stack>
+                        <button className="bg-[#a3f0c4] text-[#0b2e20] px-2 rounded-sm font-bold">
+                          Add
+                        </button>
+                      </s-grid>
+                    </s-box>
+                  </div>
+                  <div className="bg-[#1d232c] my-4">
+                    <s-box
+                      padding="base"
+                      borderRadius="base"
+                      borderStyle="solid"
+                    >
+                      <s-grid
+                        gridTemplateColumns="auto minmax(0, 1fr) 0.5fr"
+                        gap="base"
+                        justifyContent="center"
+                        gridTemplateRows="40px"
+                        paddingBlock="base"
+                      >
+                        <s-thumbnail src="https://cdn.shopify.com/static/sample-images/bath.jpeg" />
+                        <s-stack paddingBlockStart="small">
+                          <h1 className="text-white font-bold">Sleeveless</h1>
+                        </s-stack>
+                        <button className="bg-[#a3f0c4] text-[#0b2e20] px-2 rounded-sm font-bold">
+                          Add
+                        </button>
+                      </s-grid>
+                    </s-box>
+                  </div>
+                </div>
+              </section>
             </s-section>
           </s-grid>
         </section>
