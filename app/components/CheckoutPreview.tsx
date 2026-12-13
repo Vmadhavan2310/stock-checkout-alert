@@ -1,9 +1,9 @@
 export default function CheckoutPreview() {
   return (
-    <div className="mx-auto w-full max-w-[460px] bg-[#e7e2d4] p-3 font-[raleway] text-[#111111] sm:p-6">
+    <div className="mx-auto w-full rounded-xl bg-[#e7e2d4] p-3 font-[raleway] text-[#111111] sm:p-6">
       <h6 className="w-max text-xs font-semibold">
         <span className="mr-[5px] inline-block h-[10px] w-[10px] rounded-full bg-[#1f3a2e]" />
-        Live checkout preview
+         Checkout preview
       </h6>
       <div className="my-4 flex flex-col gap-4">
         <div className="bg-white">

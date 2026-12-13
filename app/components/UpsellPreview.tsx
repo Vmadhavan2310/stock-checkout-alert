@@ -5,7 +5,7 @@ const recommendations = [
 
 export default function UpsellPreview() {
   return (
-    <div className="mx-auto my-4 w-full max-w-[460px] bg-[#12161c] p-3 text-white sm:p-6">
+    <div className="mx-auto my-4 w-full rounded-xl bg-[#12161c] p-3 text-white sm:p-6">
       <h3 className="text-base font-bold text-white">You might also like</h3>
       <div className="mt-4 flex flex-col gap-4">
         {recommendations.map((product) => (
