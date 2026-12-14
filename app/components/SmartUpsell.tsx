@@ -1,8 +1,23 @@
 import { useState } from "react";
 import ToggleRow from "./ToggleRow";
-import {useAppBridge} from '@shopify/app-bridge-react'
+import {useAppBridge} from '@shopify/app-bridge-react';
+import { SmartUpsellType } from "app/routes/app._index";
+
+
+
 
 export default function SmartUpsell() {
+
+  const [smartUpsell, setSmartUpsell] = useState<SmartUpsellType>({
+    enabled: true,
+    title: "You might also like",
+    maxProducts: 4,
+    source: 'complementary',
+    fallbackToRelated: true,
+    manualProductIds: [],
+    hideUnavailable: false,
+    removeAfterAdd: true
+  })
   
   const shopify = useAppBridge();
 
@@ -81,6 +96,10 @@ export default function SmartUpsell() {
     console.log(selectedProducts)
   }
 
+  const handleToggle = (key: keyof SmartUpsellType, value: boolean) => {
+    setSmartUpsell(prev => ({...prev, [key]: value}))
+  }
+  console.log(smartUpsell)
   return (
     <s-section>
       <ToggleRow
@@ -88,6 +107,8 @@ export default function SmartUpsell() {
         title="Smart upsell"
         description="Suggest alternatives when an item sells out"
         icon="https://ik.imagekit.io/hs4gfzmpd/icons/smart-upsell-icon.png"
+        handleToggle={handleToggle}
+        toggleKey='enabled'
       />
       <div className="my-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="sm:col-span-2">
@@ -249,6 +270,8 @@ export default function SmartUpsell() {
         <ToggleRow
           title={"Hide unavailable products"}
           description={"Never recommend something that is also sold out"}
+          handleToggle={handleToggle}
+          toggleKey='hideUnavailable'
         />
       </div>
       <div className="mt-6 mb-2">
@@ -258,6 +281,8 @@ export default function SmartUpsell() {
         <ToggleRow
           title={"Remove a product once it's added"}
           description={"Keeps the slider fresh after each add"}
+          handleToggle={handleToggle}
+          toggleKey='removeAfterAdd'
         />
       </div>
     </s-section>

@@ -23,9 +23,20 @@ export type StockAlertType = {
   allowRemove: boolean;
 };
 
+export type SmartUpsellType = {
+  enabled: boolean;
+  title: String,
+  maxProducts: number,
+  source: string,
+  fallbackToRelated: boolean,
+  manualProductIds: string [],
+  hideUnavailable: boolean,
+  removeAfterAdd: boolean
+}
 type CheckoutConfigType = {
   updatedAt: string;
   stockAlert: StockAlertType;
+  upsell?: SmartUpsellType
 };
 
 const initialState = {

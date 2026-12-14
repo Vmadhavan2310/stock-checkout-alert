@@ -2,12 +2,35 @@
 
 client_id = "5e18016c27b5cedfa3cb8d4b0f892298"
 name = "Stock checkout alert"
-application_url = "https://apartments-trying-rocky-enjoyed.trycloudflare.com"
+application_url = "https://exams-measure-citizenship-lately.trycloudflare.com"
 embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2027-01"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/scopes_update"
+  topics = [ "app/scopes_update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/inventory_update"
+  topics = [ "inventory_levels/update" ]
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,read_inventory,read_locations,read_markets_home"
+scopes = "read_inventory,read_locations,read_markets_home,write_metaobject_definitions,write_metaobjects,write_products"
+
+[auth]
+redirect_urls = [
+  "https://exams-measure-citizenship-lately.trycloudflare.com/api/auth"
+]
 
 [product.metafields.app.demo_info]
 type = "single_line_text_field"
@@ -15,7 +38,7 @@ name = "Demo Source Info"
 description = "Tracks products created by the Shopify app template for development"
 
   [product.metafields.app.demo_info.access]
-  admin = "merchant_read_write"  
+  admin = "merchant_read_write"
 
 [metaobjects.app.example]
 name = "Example"
@@ -33,30 +56,14 @@ required = true
 name = "Description"
 type = "multi_line_text_field"
 
-[webhooks]
-api_version = "2027-01" 
-
-  [[webhooks.subscriptions]]
-  uri = "/webhooks/app/uninstalled"
-  topics = [ "app/uninstalled" ]
-
-  [[webhooks.subscriptions]]
-  uri = "/webhooks/app/scopes_update"
-  topics = [ "app/scopes_update" ]
-
-  [[webhooks.subscriptions]]
-  uri = "/webhooks/app/inventory_update"
-  topics = [ "inventory_levels/update" ]
-
 [events]
 api_version = "2026-10"
 
   [[events.subscription]]
-  handle = "product-price-change"
   topic = "Product"
   actions = [ "update" ]
   triggers = [ "product.variants.price", "product.variants.compareAtPrice" ]
-  uri = "/webhooks/products/update"
+  uri = "https://apartments-trying-rocky-enjoyed.trycloudflare.com/webhooks/products/update"
   query = """
   query product_variant_price_change($productId: ID!, $variantsId: ID!) {
     product(id: $productId) {
@@ -73,11 +80,4 @@ api_version = "2026-10"
   }
   """
   query_filter = "product.status:'ACTIVE'"
-
-[auth]
-redirect_urls = [ "https://apartments-trying-rocky-enjoyed.trycloudflare.com/api/auth" ]
-
-[build]
-automatically_update_urls_on_dev = true
-
-
+  handle = "product-price-change"

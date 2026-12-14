@@ -1,6 +1,6 @@
 import { useState } from "react";
 import ToggleRow from "./ToggleRow";
-import { StockAlertType } from "app/routes/app._index";
+import { SmartUpsellType, StockAlertType } from "app/routes/app._index";
 import { CallbackEvent } from "@shopify/polaris-types";
 
 export default function StockAlerts() {
@@ -12,7 +12,7 @@ export default function StockAlerts() {
     allowRemove: true,
   });
 
-  const handleToggle = (key: keyof StockAlertType, value: boolean) => {
+  const handleToggle = (key: keyof StockAlertType | keyof SmartUpsellType, value: boolean) => {
     console.log(key, value)
     setStockAlertConfig(prev => ({...prev, [key]: value}));
   }

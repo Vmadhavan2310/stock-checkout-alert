@@ -1,16 +1,16 @@
-import { StockAlertType } from "app/routes/app._index";
+import { SmartUpsellType, StockAlertType } from "app/routes/app._index";
 
-type ToggleRowProps = {
+interface ToggleRowProps<T> {
   title: string;
   description: string;
   heading?: boolean;
   icon?: string;
   enabled?: boolean;
-  toggleKey: keyof StockAlertType;
-  handleToggle?: (key: keyof StockAlertType, value: boolean) => void;
+  toggleKey: keyof T;
+  handleToggle?: (key: keyof T, value: boolean) => void;
 };
 
-export default function ToggleRow({ title, description, heading, icon, enabled, handleToggle, toggleKey } : ToggleRowProps) {
+export default function ToggleRow<T extends StockAlertType | SmartUpsellType>({ title, description, heading, icon, enabled, handleToggle, toggleKey } : ToggleRowProps<T>) {
   return (
     <div className={`flex justify-between gap-4 ${heading ? "items-start" : "items-center"}`}>
       <div className="min-w-0">
