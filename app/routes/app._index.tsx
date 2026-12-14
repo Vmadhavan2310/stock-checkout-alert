@@ -7,13 +7,40 @@ import SmartUpsell from "../components/SmartUpsell";
 import RecentActivity from "../components/RecentActivity";
 import CheckoutPreview from "../components/CheckoutPreview";
 import UpsellPreview from "../components/UpsellPreview";
+import { useState } from "react";
+import { useAppBridge } from "@shopify/app-bridge-react";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   await authenticate.admin(request);
   return null;
 };
 
+export type StockAlertType = {
+  enabled: boolean;
+  lowStockThreshold: number;
+  checkIntervalSeconds: number;
+  showExactQuantity: boolean;
+  allowRemove: boolean;
+};
+
+type CheckoutConfigType = {
+  updatedAt: string;
+  stockAlert: StockAlertType;
+};
+
+const initialState = {
+  updatedAt: "",
+  stockAlert: {
+    enabled: false,
+    lowStockThreshold: 10,
+    checkIntervalSeconds: 3,
+    showExactQuantity: true,
+    allowRemove: true,
+  },
+};
+
 export default function Index() {
+  const [checkoutConfig, setCheckoutConfig] = useState<CheckoutConfigType>(initialState);
   return (
     <s-page inlineSize="large">
       <Banner />
@@ -21,7 +48,7 @@ export default function Index() {
         <div className="min-w-0">
           <s-stack gap="large">
             <StockAlerts />
-            <SmartUpsell/>
+            <SmartUpsell />
             <RecentActivity />
           </s-stack>
         </div>
