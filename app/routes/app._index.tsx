@@ -21,7 +21,7 @@ export default function Index() {
         <div className="min-w-0">
           <s-stack gap="large">
             <StockAlerts />
-            <SmartUpsell />
+            <SmartUpsell/>
             <RecentActivity />
           </s-stack>
         </div>

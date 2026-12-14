@@ -2,7 +2,7 @@ import ToggleRow from "./ToggleRow";
 export default function StockAlerts() {
   return (
     <s-section>
-      <ToggleRow heading title="Stock alerts" description="Warn buyers when items run low or out" />
+      <ToggleRow heading title="Stock alerts" description="Warn buyers when items run low or out" icon="https://ik.imagekit.io/hs4gfzmpd/icons/stock-alert-bell.png"/>
       <div className="my-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <h4 className="mb-2">Low stock at or below</h4>
