@@ -28,7 +28,7 @@ export type SmartUpsellType = {
   maxProducts: number;
   source: string;
   fallbackToRelated: boolean;
-  manualProductIds: string[];
+  manualProducts: ManualUpsellProductType[] | [];
   hideUnavailable: boolean;
   removeAfterAdd: boolean;
 };
@@ -36,7 +36,7 @@ export type ManualUpsellProductType = {
   productId: string;
   productTitle: string;
   image: string | null;
-  variantId?: string;
+  variantId: string;
   variantTitle?: string;
   isAvailable: boolean;
   inventory: number;
@@ -62,7 +62,7 @@ const initialState: CheckoutConfigType = {
     maxProducts: 4,
     source: "related",
     fallbackToRelated: true,
-    manualProductIds: [],
+    manualProducts: [],
     hideUnavailable: false,
     removeAfterAdd: true,
   },

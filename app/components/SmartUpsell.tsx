@@ -49,15 +49,24 @@ export default function SmartUpsell({
   const activeOption = options.find((opt) => opt.value === smartUpsell.source);
 
   const handleRemove = (id: string) => {
-    updateProducts((previous) =>
-      previous.filter((item) => item.productId !== id),
-    );
+    updateSmartUpsell((prev) => ({
+      ...prev,
+      manualProducts: prev.manualProducts.filter(
+        (product) => product.variantId !== id,
+      ),
+    }));
   };
 
   const handleManualProducts = async () => {
     const selectedProducts = await shopify.resourcePicker({
       type: "product",
       multiple: true,
+      selectionIds: smartUpsell.manualProducts.map((product) => {
+        return {
+          id: product.productId,
+          variants: product.variantId ? [{ id: product.variantId }] : [],
+        };
+      }),
       filter: {
         variants: true,
         draft: false,
@@ -65,32 +74,35 @@ export default function SmartUpsell({
         query: "status:active inventory_total:>0",
       },
     });
+    console.log(selectedProducts, "selectedProducts");
     const parsedProducts: ManualUpsellProductType[] = (
       selectedProducts ?? []
-    ).map((product) => {
-      const variant = product.variants?.[0];
-      const image = variant?.image;
+    ).flatMap((product) => {
+      const variants = product.variants ?? [];
 
-      return {
-        productId: product.id,
-        productTitle: product.title,
-        image:
-          (typeof image === "string" ? image : image?.originalSrc) ??
-          product.images?.[0]?.originalSrc ??
-          null,
-        variantId: variant?.id ?? "",
-        variantTitle: variant?.title ?? "",
-        isAvailable: variant?.availableForSale ?? false,
-        inventory: variant?.inventoryQuantity ?? 0,
-      };
+      return variants.map((variant) => {
+        const image = variant.image;
+        return {
+          productId: product.id,
+          productTitle: product.title,
+          image:
+            (typeof image === "string" ? image : image?.originalSrc) ??
+            product.images?.[0]?.originalSrc ??
+            null,
+          variantId: variant.id ?? "",
+          variantTitle: variant.title ?? "",
+          isAvailable: variant.availableForSale ?? false,
+          inventory: variant.inventoryQuantity ?? 0,
+        };
+      });
     });
-    updateProducts(prev => [...prev, ...parsedProducts]);
+    updateSmartUpsell((prev) => ({ ...prev, manualProducts: parsedProducts }));
   };
 
   const handleToggle = (key: keyof SmartUpsellType, value: boolean) => {
     updateSmartUpsell((previous) => ({ ...previous, [key]: value }));
   };
-  console.log(products)
+  console.log(products);
   return (
     <s-section>
       <ToggleRow
@@ -181,15 +193,25 @@ export default function SmartUpsell({
                 />
                 <span>Select Products</span>
               </button>
-              <button className="basis-1/3 border rounded-sm cursor-pointer" onClick={()=> updateProducts(() => [])}>Clear All</button>
+              <button
+                className="basis-1/3 border rounded-sm cursor-pointer"
+                onClick={() =>
+                  updateSmartUpsell((prev) => ({ ...prev, manualProducts: [] }))
+                }
+              >
+                Clear All
+              </button>
             </div>
           </div>
 
           <div className="mt-4 w-full">
             {/* Product Cards Stack */}
             <div className="space-y-3">
-              {products.map((product) => (
-                <ProductListItem product={product} handleRemove={handleRemove}/>
+              {smartUpsell.manualProducts.map((product) => (
+                <ProductListItem
+                  product={product}
+                  handleRemove={handleRemove}
+                />
               ))}
             </div>
           </div>

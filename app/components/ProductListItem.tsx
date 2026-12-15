@@ -1,4 +1,4 @@
-import { ManualUpsellProductType } from "app/routes/app._index";
+import { ManualUpsellProductType, SmartUpsellType } from "app/routes/app._index";
 
 type ProductListItemProps = {
   product: ManualUpsellProductType;
@@ -61,7 +61,7 @@ export function ProductListItem({product, handleRemove}: ProductListItemProps) {
           type="button"
           aria-label={`Remove ${product.productTitle}`}
           className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 cursor-pointer"
-          onClick={() => handleRemove(product.productId)}
+          onClick={() => handleRemove(product.variantId)}
         >
           <svg
             className="h-4 w-4"
