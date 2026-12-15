@@ -33,11 +33,13 @@ export type SmartUpsellType = {
   removeAfterAdd: boolean;
 };
 export type ManualUpsellProductType = {
-  id: number;
-  name: string;
-  price: string;
-  stock: string;
-  available: boolean;
+  productId: string;
+  productTitle: string;
+  image: string | null;
+  variantId?: string;
+  variantTitle?: string;
+  isAvailable: boolean;
+  inventory: number;
 };
 type CheckoutConfigType = {
   updatedAt: string;
@@ -66,36 +68,7 @@ const initialState: CheckoutConfigType = {
   },
 };
 
-const initialManualUpsellProducts: ManualUpsellProductType[] = [
-  {
-    id: 1,
-    name: "Travel mug",
-    price: "$24.00",
-    stock: "12 in stock",
-    available: true,
-  },
-  {
-    id: 2,
-    name: "Tea tin",
-    price: "$12.00",
-    stock: "40 in stock",
-    available: true,
-  },
-  {
-    id: 3,
-    name: "Linen napkins",
-    price: "$18.00",
-    stock: "Out of stock",
-    available: false,
-  },
-  {
-    id: 4,
-    name: "Ceramic planter",
-    price: "$29.00",
-    stock: "8 in stock",
-    available: true,
-  },
-];
+const initialManualUpsellProducts: ManualUpsellProductType[] | [] = [];
 
 export default function Index() {
   const [checkoutConfig, setCheckoutConfig] =
