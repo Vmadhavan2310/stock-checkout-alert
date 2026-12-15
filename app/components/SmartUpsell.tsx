@@ -1,27 +1,29 @@
-import { useState } from "react";
 import ToggleRow from "./ToggleRow";
-import {useAppBridge} from '@shopify/app-bridge-react';
-import { SmartUpsellType } from "app/routes/app._index";
+import { useAppBridge } from "@shopify/app-bridge-react";
+import type {
+  ManualUpsellProductType,
+  SmartUpsellType,
+} from "app/routes/app._index";
 
 
+type SmartUpsellProps = {
+  smartUpsell: SmartUpsellType;
+  updateSmartUpsell: (
+    update: (previous: SmartUpsellType) => SmartUpsellType,
+  ) => void;
+  products: ManualUpsellProductType[];
+  updateProducts: (
+    update: (previous: ManualUpsellProductType[]) => ManualUpsellProductType[],
+  ) => void;
+};
 
-
-export default function SmartUpsell() {
-
-  const [smartUpsell, setSmartUpsell] = useState<SmartUpsellType>({
-    enabled: true,
-    title: "You might also like",
-    maxProducts: 4,
-    source: 'complementary',
-    fallbackToRelated: true,
-    manualProductIds: [],
-    hideUnavailable: false,
-    removeAfterAdd: true
-  })
-  
+export default function SmartUpsell({
+  smartUpsell,
+  updateSmartUpsell,
+  products,
+  updateProducts,
+}: SmartUpsellProps) {
   const shopify = useAppBridge();
-
-  const [selectedSource, setSelectedSource] = useState("related");
 
   const options = [
     {
@@ -44,42 +46,10 @@ export default function SmartUpsell() {
     },
   ];
 
-  const INITIAL_PRODUCTS = [
-    {
-      id: 1,
-      name: "Travel mug",
-      price: "$24.00",
-      stock: "12 in stock",
-      available: true,
-    },
-    {
-      id: 2,
-      name: "Tea tin",
-      price: "$12.00",
-      stock: "40 in stock",
-      available: true,
-    },
-    {
-      id: 3,
-      name: "Linen napkins",
-      price: "$18.00",
-      stock: "Out of stock",
-      available: false,
-    },
-    {
-      id: 4,
-      name: "Ceramic planter",
-      price: "$29.00",
-      stock: "8 in stock",
-      available: true,
-    },
-  ];
-  const activeOption = options.find((opt) => opt.value === selectedSource);
+  const activeOption = options.find((opt) => opt.value === smartUpsell.source);
 
-  const [products, setProducts] = useState(INITIAL_PRODUCTS);
-
-  const handleRemove = (id: any) => {
-    setProducts((prev) => prev.filter((item) => item.id !== id));
+  const handleRemove = (id: number) => {
+    updateProducts((previous) => previous.filter((item) => item.id !== id));
   };
 
   const handleManualProducts = async () => {
@@ -97,9 +67,9 @@ export default function SmartUpsell() {
   }
 
   const handleToggle = (key: keyof SmartUpsellType, value: boolean) => {
-    setSmartUpsell(prev => ({...prev, [key]: value}))
-  }
-  console.log(smartUpsell)
+    updateSmartUpsell((previous) => ({ ...previous, [key]: value }));
+  };
+
   return (
     <s-section>
       <ToggleRow
@@ -107,8 +77,9 @@ export default function SmartUpsell() {
         title="Smart upsell"
         description="Suggest alternatives when an item sells out"
         icon="https://ik.imagekit.io/hs4gfzmpd/icons/smart-upsell-icon.png"
+        enabled={smartUpsell.enabled}
         handleToggle={handleToggle}
-        toggleKey='enabled'
+        toggleKey="enabled"
       />
       <div className="my-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="sm:col-span-2">
@@ -116,7 +87,15 @@ export default function SmartUpsell() {
           <s-text-field
             label="Section title"
             labelAccessibilityVisibility="exclusive"
-            value="You might also like"
+            value={smartUpsell.title}
+            onInput={(e) =>{
+              const currentVal = e?.currentTarget?.value ?? smartUpsell.title;
+              updateSmartUpsell((previous) => ({
+                ...previous,
+                title: e?.currentTarget?.value ?? currentVal,
+              }))
+            }
+            }
           />
         </div>
         <div>
@@ -124,6 +103,15 @@ export default function SmartUpsell() {
           <s-select
             label="Products shown"
             labelAccessibilityVisibility="exclusive"
+            value={String(smartUpsell.maxProducts)}
+            onChange={(e) => {
+              const currentVal = e.currentTarget.value === undefined ? smartUpsell.maxProducts : Number(e.currentTarget.value);
+              updateSmartUpsell((previous) => ({
+                ...previous,
+                maxProducts: currentVal,
+              }))
+            }
+            }
           >
             <s-option value="2">2</s-option>
             <s-option value="4">4</s-option>
@@ -139,8 +127,13 @@ export default function SmartUpsell() {
               type="radio"
               name="upsell_source"
               value={option.value}
-              checked={selectedSource === option.value}
-              onChange={(e) => setSelectedSource(e.target.value)}
+              checked={smartUpsell.source === option.value}
+              onChange={(e) =>
+                updateSmartUpsell((previous) => ({
+                  ...previous,
+                  source: e.target.value,
+                }))
+              }
               className="peer sr-only"
             />
             <div className="flex h-12 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-xs font-medium text-gray-700 transition-all hover:border-gray-300 hover:bg-[#A3F3C5]/15 peer-checked:border-[#121418] peer-checked:bg-[#121418] peer-checked:text-white peer-checked:ring-2 peer-checked:ring-[#A3F3C5]/60 peer-checked:hover:bg-[#1d232c]">
@@ -151,7 +144,7 @@ export default function SmartUpsell() {
       </div>
       {/* Dynamic Description Box */}
       {activeOption && <h4 className="mt-2">{activeOption.description}</h4>}
-      {selectedSource === "manual" && (
+      {smartUpsell.source === "manual" && (
         <>
           <div className="my-4">
             <div className="flex gap-4">
@@ -271,7 +264,8 @@ export default function SmartUpsell() {
           title={"Hide unavailable products"}
           description={"Never recommend something that is also sold out"}
           handleToggle={handleToggle}
-          toggleKey='hideUnavailable'
+          toggleKey="hideUnavailable"
+          enabled={smartUpsell.hideUnavailable}
         />
       </div>
       <div className="mt-6 mb-2">
@@ -282,7 +276,8 @@ export default function SmartUpsell() {
           title={"Remove a product once it's added"}
           description={"Keeps the slider fresh after each add"}
           handleToggle={handleToggle}
-          toggleKey='removeAfterAdd'
+          toggleKey="removeAfterAdd"
+          enabled={smartUpsell.removeAfterAdd}
         />
       </div>
     </s-section>

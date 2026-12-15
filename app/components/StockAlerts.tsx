@@ -1,22 +1,22 @@
-import { useState } from "react";
 import ToggleRow from "./ToggleRow";
-import { SmartUpsellType, StockAlertType } from "app/routes/app._index";
-import { CallbackEvent } from "@shopify/polaris-types";
+import type { StockAlertType } from "app/routes/app._index";
+import type { CallbackEvent } from "@shopify/polaris-types";
 
-export default function StockAlerts() {
-  const [stockAlertConfig, setStockAlertConfig] = useState<StockAlertType>({
-    enabled: true,
-    lowStockThreshold: 5,
-    checkIntervalSeconds: 3,
-    showExactQuantity: true,
-    allowRemove: true,
-  });
+type StockAlertsProps = {
+  stockAlert: StockAlertType;
+  updateStockAlert: (
+    update: (previous: StockAlertType) => StockAlertType,
+  ) => void;
+};
 
-  const handleToggle = (key: keyof StockAlertType | keyof SmartUpsellType, value: boolean) => {
-    console.log(key, value)
-    setStockAlertConfig(prev => ({...prev, [key]: value}));
-  }
-  console.log(stockAlertConfig);
+export default function StockAlerts({
+  stockAlert,
+  updateStockAlert,
+}: StockAlertsProps) {
+  const handleToggle = (key: keyof StockAlertType, value: boolean) => {
+    updateStockAlert((previous) => ({ ...previous, [key]: value }));
+  };
+
   return (
     <s-section>
       <ToggleRow
@@ -24,7 +24,7 @@ export default function StockAlerts() {
         title="Stock alerts"
         description="Warn buyers when items run low or out"
         icon="https://ik.imagekit.io/hs4gfzmpd/icons/stock-alert-bell.png"
-        enabled={stockAlertConfig.enabled ?? false}
+        enabled={stockAlert.enabled}
         toggleKey="enabled"
         handleToggle={handleToggle}
       />
@@ -34,11 +34,11 @@ export default function StockAlerts() {
           <s-number-field
             label="Low stock at or below"
             labelAccessibilityVisibility="exclusive"
-            value={String(stockAlertConfig.lowStockThreshold)}
+            value={String(stockAlert.lowStockThreshold)}
             onInput={(e: CallbackEvent<"s-number-field">) => {
               const currentVal =
-                e.currentTarget.value ?? stockAlertConfig.lowStockThreshold;
-              setStockAlertConfig((prev) => ({
+                e.currentTarget.value ?? stockAlert.lowStockThreshold;
+              updateStockAlert((prev) => ({
                 ...prev,
                 lowStockThreshold: Number(currentVal),
               }));
@@ -50,11 +50,11 @@ export default function StockAlerts() {
           <s-select
             label="Check stock every"
             labelAccessibilityVisibility="exclusive"
-            value={String(stockAlertConfig.checkIntervalSeconds)}
+            value={String(stockAlert.checkIntervalSeconds)}
             onChange={(e: CallbackEvent<"s-select">) => {
               const currentVal =
-                e.currentTarget.value ?? stockAlertConfig.checkIntervalSeconds;
-              setStockAlertConfig((prev) => ({
+                e.currentTarget.value ?? stockAlert.checkIntervalSeconds;
+              updateStockAlert((prev) => ({
                 ...prev,
                 checkIntervalSeconds: Number(currentVal),
               }));
@@ -72,7 +72,7 @@ export default function StockAlerts() {
       <ToggleRow
         title={"Show exact quantity"}
         description={'Display "Only 3 left" instead of a generic warning'}
-        enabled={stockAlertConfig.showExactQuantity}
+        enabled={stockAlert.showExactQuantity}
         handleToggle={handleToggle}
         toggleKey="showExactQuantity"
       />
@@ -82,7 +82,7 @@ export default function StockAlerts() {
       <ToggleRow
         title={"Let buyers remove sold-out items"}
         description={"Adds a one-tap Remove button"}
-        enabled={stockAlertConfig.allowRemove}
+        enabled={stockAlert.allowRemove}
         handleToggle={handleToggle}
         toggleKey="allowRemove"
       />
