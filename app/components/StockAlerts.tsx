@@ -76,6 +76,33 @@ export default function StockAlerts({
         handleToggle={handleToggle}
         toggleKey="showExactQuantity"
       />
+      {stockAlert.showExactQuantity && (
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0 sm:basis-[40%]">
+            <h4 className="text-[13px]">Low stock message</h4>
+            <p className="mt-1 text-xs text-[#616161]">
+              Use {"{{ Qty }}"} to dynamically display the remaining stock.
+            </p>
+          </div>
+
+          <div className="w-full sm:basis-[50%]">
+            <s-text-field
+              placeholder="Only {{quantity}} left in stock"
+              minLength={5}
+              maxLength={50}
+              value={stockAlert.lowStockMessage}
+              onInput={(e) => {
+                const currentVal =
+                  e?.currentTarget?.value ?? stockAlert.lowStockMessage;
+                updateStockAlert((prev) => ({
+                  ...prev,
+                  lowStockMessage: currentVal,
+                }));
+              }}
+            />
+          </div>
+        </div>
+      )}
       <div className="mt-6 mb-2">
         <s-divider color="strong" />
       </div>

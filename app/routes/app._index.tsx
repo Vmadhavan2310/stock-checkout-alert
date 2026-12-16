@@ -21,6 +21,7 @@ export type StockAlertType = {
   checkIntervalSeconds: number;
   showExactQuantity: boolean;
   allowRemove: boolean;
+  lowStockMessage: string;
 };
 
 export type SmartUpsellType = {
@@ -56,6 +57,7 @@ const initialState: CheckoutConfigType = {
     checkIntervalSeconds: 3,
     showExactQuantity: true,
     allowRemove: true,
+    lowStockMessage: "Only {{ Qty }} left in stock",
   },
   upsell: {
     enabled: true,
@@ -74,7 +76,7 @@ export default function Index() {
   const [checkoutConfig, setCheckoutConfig] =
     useState<CheckoutConfigType>(initialState);
   const [savedConfig, setSavedConfig] =
-  useState<CheckoutConfigType>(initialState);  
+    useState<CheckoutConfigType>(initialState);
   const [loading, setLoading] = useState<boolean>(false);
   const [isSaveEnabled, setIsSaveEnabled] = useState<boolean>(false);
   const updateStockAlert = async (
@@ -166,8 +168,8 @@ export default function Index() {
         </div>
         <div className="min-w-0 self-start sticky top-4">
           <s-section>
-            <CheckoutPreview />
-            <UpsellPreview smartUpsell={checkoutConfig.upsell}/>
+            <CheckoutPreview stockAlert={checkoutConfig.stockAlert} />
+            <UpsellPreview smartUpsell={checkoutConfig.upsell} />
           </s-section>
         </div>
       </section>

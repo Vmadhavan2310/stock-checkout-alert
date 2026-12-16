@@ -22,7 +22,7 @@ export default function ToggleRow<T extends StockAlertType | SmartUpsellType>({ 
             <h4>{title}</h4>
           )}
         </div>
-        <h4>{description}</h4>
+        <h4 className="text-xs text-[#616161]">{description}</h4>
       </div>
       <s-switch accessibilityLabel={title} checked={enabled} name="enabled" onChange={(e) => handleToggle?.(toggleKey, Boolean(e.currentTarget.checked) )}/>
     </div>

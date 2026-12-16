@@ -4,10 +4,12 @@ const recommendations = [
   {
     productTitle: "Canvas tote bag",
     image: "https://cdn.shopify.com/static/sample-images/garnished.jpeg",
+    variantTitle: "Defualt Title"
   },
   {
     productTitle: "Sleeveless",
     image: "https://cdn.shopify.com/static/sample-images/bath.jpeg",
+    variantTitle: "Defualt Title"
   },
 ] as const;
 
@@ -44,7 +46,10 @@ export default function UpsellPreview({ smartUpsell }: UpsellPreviewProps) {
                   alt={product.productTitle}
                   src={product?.image || fallbackImage}
                 />
+                <div>
                 <h4 className="font-bold text-white">{product.productTitle}</h4>
+                <h6 className="text-[#808080]">{product.variantTitle}</h6>
+                </div>
                 <button className="rounded-sm bg-[#a3f0c4] px-4 py-2 font-bold text-[#0b2e20]">
                   Add
                 </button>
