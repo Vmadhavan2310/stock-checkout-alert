@@ -114,7 +114,7 @@ console.log(checkoutConfig)
             <RecentActivity />
           </s-stack>
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 self-start sticky top-4">
           <s-section>
             <CheckoutPreview />
             <UpsellPreview />
