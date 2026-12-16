@@ -60,7 +60,7 @@ export default function SmartUpsell({
   const handleManualProducts = async () => {
     const selectedProducts = await shopify.resourcePicker({
       type: "product",
-      multiple: true,
+      multiple: Number(smartUpsell.maxProducts),
       selectionIds: smartUpsell.manualProducts.map((product) => {
         return {
           id: product.productId,
@@ -75,6 +75,7 @@ export default function SmartUpsell({
       },
     });
     console.log(selectedProducts, "selectedProducts");
+    if(!selectedProducts?.length) return;
     const parsedProducts: ManualUpsellProductType[] = (
       selectedProducts ?? []
     ).flatMap((product) => {
