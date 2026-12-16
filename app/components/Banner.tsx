@@ -1,6 +1,4 @@
-import { useAppBridge } from "@shopify/app-bridge-react";
 import { CheckoutConfigType } from "app/routes/app._index";
-
 interface BannerPropType {
   checkoutConfig: CheckoutConfigType;
   isSaveEnabled: boolean;
@@ -9,16 +7,11 @@ interface BannerPropType {
 }
 
 export default function Banner({
-  checkoutConfig,
   isSaveEnabled,
   loading,
   handleSave,
 }: BannerPropType) {
-  const shoipfy = useAppBridge();
-  const handleSetConfig = () => {
-    console.log(checkoutConfig);
-    shoipfy.saveBar.hide("save-config");
-  };
+
   return (
     <section className="app-banner flex flex-col items-start justify-between gap-6 bg-[#12161c] px-4 pt-6 pb-20 text-white sm:px-8 sm:pt-8 sm:pb-24 md:flex-row md:items-end">
       <div className="app-banner__content flex min-w-0 flex-col gap-4 md:basis-2/3 lg:basis-1/2">

@@ -252,7 +252,7 @@ export default function SmartUpsell({
               </button>
               <button
                 type="button"
-                className="basis-1/3 border rounded-sm cursor-pointer"
+                className={`basis-1/3 border rounded-sm cursor-pointer ${!smartUpsell.manualProducts.length && 'opacity-50 pointer-events-none'}`}
                 onClick={() =>
                   updateSmartUpsell((prev) => ({ ...prev, manualProducts: [] }))
                 }

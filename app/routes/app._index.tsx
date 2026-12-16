@@ -75,6 +75,8 @@ export default function Index() {
   const shopify = useAppBridge();
   const [checkoutConfig, setCheckoutConfig] =
     useState<CheckoutConfigType>(initialState);
+  const [savedConfig, setSavedConfig] =
+  useState<CheckoutConfigType>(initialState);  
   const [manualUpsellProducts, setManualUpsellProducts] = useState(
     initialManualUpsellProducts,
   );
@@ -100,44 +102,59 @@ export default function Index() {
 
   useEffect(() => {
     const hasChanges =
-      JSON.stringify(checkoutConfig) !== JSON.stringify(initialState);
-
+      JSON.stringify(checkoutConfig) !== JSON.stringify(savedConfig);
     if (hasChanges) {
       shopify.saveBar.show("save-config");
       setIsSaveEnabled(true);
     } else {
       shopify.saveBar.hide("save-config");
-      setIsSaveEnabled(false)
+      setIsSaveEnabled(false);
     }
-  }, [checkoutConfig, initialState]);
+  }, [checkoutConfig, savedConfig]);
 
   const handleSave = async () => {
+    const {
+      upsell: { title, source, manualProducts },
+    } = checkoutConfig;
+
+    if (!title.trim()) {
+      shopify.toast.show("Please enter an upsell title.");
+      return;
+    }
+
+    if (source === "manual" && manualProducts.length === 0) {
+      shopify.toast.show("Please select at least one manual product.");
+      return;
+    }
     shopify.loading(true);
     setLoading(true);
     try {
-      await new Promise((res) => setTimeout(() => res(""), 2000));
       console.log(checkoutConfig);
-      console.log("Changes Saved");
+      await new Promise((res) => setTimeout(() => res(""), 2000));
       setLoading(false);
     } catch (err) {
-      console.error("Save failed:", err);
       shopify.toast.show("Could not save changes", { isError: true });
     } finally {
       await shopify.saveBar.hide("save-config");
       shopify.loading(false);
       setIsSaveEnabled(false);
+      setSavedConfig(checkoutConfig);
     }
   };
 
   const handleDiscard = () => {
-    console.log(checkoutConfig);
-    console.log("Changes Discarded");
     setCheckoutConfig(initialState);
     shopify.saveBar.hide("save-config");
+    setCheckoutConfig(savedConfig);
   };
   return (
     <s-page inlineSize="large">
-      <Banner checkoutConfig={checkoutConfig} isSaveEnabled={isSaveEnabled} loading={loading} handleSave={handleSave}/>
+      <Banner
+        checkoutConfig={checkoutConfig}
+        isSaveEnabled={isSaveEnabled}
+        loading={loading}
+        handleSave={handleSave}
+      />
       <section className="relative -mt-12 grid grid-cols-1 items-start gap-6 px-3 pb-6 sm:px-6 lg:grid-cols-2">
         <div className="min-w-0">
           <s-stack gap="large">

@@ -11,13 +11,9 @@ type InventoryLevelPayload = {
   admin_graphql_api_id: string;
 };
 
-export const loader = async ({ request }: any) => {
-  console.log("nice");
-};
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { payload, topic, shop, admin } = await authenticate.webhook(request);
-  console.log(payload, topic);
   const { inventory_item_id, location_id, updated_at, available } =
     payload as InventoryLevelPayload;
   if (available <= 10) {
