@@ -69,17 +69,12 @@ const initialState: CheckoutConfigType = {
   },
 };
 
-const initialManualUpsellProducts: ManualUpsellProductType[] | [] = [];
-
 export default function Index() {
   const shopify = useAppBridge();
   const [checkoutConfig, setCheckoutConfig] =
     useState<CheckoutConfigType>(initialState);
   const [savedConfig, setSavedConfig] =
   useState<CheckoutConfigType>(initialState);  
-  const [manualUpsellProducts, setManualUpsellProducts] = useState(
-    initialManualUpsellProducts,
-  );
   const [loading, setLoading] = useState<boolean>(false);
   const [isSaveEnabled, setIsSaveEnabled] = useState<boolean>(false);
   const updateStockAlert = async (
@@ -165,8 +160,6 @@ export default function Index() {
             <SmartUpsell
               smartUpsell={checkoutConfig.upsell}
               updateSmartUpsell={updateUpsell}
-              products={manualUpsellProducts}
-              updateProducts={setManualUpsellProducts}
             />
             <RecentActivity />
           </s-stack>
