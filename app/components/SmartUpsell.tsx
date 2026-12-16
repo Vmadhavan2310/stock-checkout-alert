@@ -12,17 +12,11 @@ type SmartUpsellProps = {
   updateSmartUpsell: (
     update: (previous: SmartUpsellType) => SmartUpsellType,
   ) => void;
-  products: ManualUpsellProductType[];
-  updateProducts: (
-    update: (previous: ManualUpsellProductType[]) => ManualUpsellProductType[],
-  ) => void;
 };
 
 export default function SmartUpsell({
   smartUpsell,
   updateSmartUpsell,
-  products,
-  updateProducts,
 }: SmartUpsellProps) {
   const shopify = useAppBridge();
 

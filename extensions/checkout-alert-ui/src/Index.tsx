@@ -3,7 +3,7 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 const STOCK_API_URL =
-  "https://maiden-staff-dans-exposure.trycloudflare.com/api/checkout-stock";
+  "https://credible-comfort-dwindling.ngrok-free.dev/api/checkout-stock";
 const POLL_INTERVAL_MS = 5000;
 const ZERO_PRODUCTS_KEY = "zeroProducts";
 
@@ -52,7 +52,10 @@ function Index() {
           `${STOCK_API_URL}?variantId=${encodeURIComponent(variantId)}`,
           {
             method: "GET",
-            headers: { Authorization: `Bearer ${token}` },
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "ngrok-skip-browser-warning": "true",
+            },
             signal: controller.signal,
           },
         );

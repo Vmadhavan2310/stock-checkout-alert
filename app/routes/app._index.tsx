@@ -167,7 +167,7 @@ export default function Index() {
         <div className="min-w-0 self-start sticky top-4">
           <s-section>
             <CheckoutPreview />
-            <UpsellPreview />
+            <UpsellPreview smartUpsell={checkoutConfig.upsell}/>
           </s-section>
         </div>
       </section>
