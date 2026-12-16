@@ -40,8 +40,7 @@ export default function SmartUpsell({
     {
       value: "complementary",
       label: "Complementary",
-      description:
-        "Suggests items frequently bought together with the selected product to increase average order value.",
+      description: "",
     },
     {
       value: "manual",
@@ -216,9 +215,27 @@ export default function SmartUpsell({
         ))}
       </div>
       {/* Dynamic Description Box */}
-      {activeOption && <h4 className="mt-2">{activeOption.description}</h4>}
+      {/* {activeOption && <h4 className="mt-2">{activeOption.description}</h4>} */}
+
+            {smartUpsell.source === "related" && (
+        <div className="py-2">
+          <s-banner tone="info">
+              {activeOption?.description}
+          </s-banner>
+        </div>
+      )}
+
+      {smartUpsell.source === "complementary" && (
+        <div className="py-2">
+          <s-banner tone="success">
+            Complementary products are managed in <s-link href="shopify:admin/apps/search-and-discovery" target="_blank">Shopify Search &amp;
+            Discovery.</s-link> Products without pairs will show related items instead.
+          </s-banner>
+        </div>
+      )}
       {smartUpsell.source === "manual" && (
         <>
+        <h4 className="mt-2">{activeOption?.description}</h4>
           <div className="my-4">
             <div className="flex gap-4">
               <button
