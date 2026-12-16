@@ -1,15 +1,43 @@
-import { ManualUpsellProductType, SmartUpsellType } from "app/routes/app._index";
+import { useState } from "react";
+import { ManualUpsellProductType } from "app/routes/app._index";
 
 type ProductListItemProps = {
   product: ManualUpsellProductType;
+  index: number;
   handleRemove: (id: string) => void;
+  onDragStart: (index: number) => void;
+  onDragEnter: (index: number) => void;
+  onDragEnd: () => void;
+  isDragging?: boolean;
 };
 
-export function ProductListItem({product, handleRemove}: ProductListItemProps) {
+export function ProductListItem({
+  product,
+  index,
+  handleRemove,
+  onDragStart,
+  onDragEnter,
+  onDragEnd,
+  isDragging,
+}: ProductListItemProps) {
+  // Only allow dragging when grabbing the 6-dot handle
+  const [canDrag, setCanDrag] = useState(false);
+
   return (
     <div
-      key={product.productId}
-      className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200/90 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition hover:border-gray-300"
+      draggable={canDrag}
+      onDragStart={() => onDragStart(index)}
+      onDragEnter={() => onDragEnter(index)}
+      onDragOver={(e) => e.preventDefault()} // Required to allow drop
+      onDragEnd={() => {
+        setCanDrag(false);
+        onDragEnd();
+      }}
+      className={`flex items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition ${
+        isDragging
+          ? "border-blue-400 opacity-50"
+          : "border-gray-200/90 hover:border-gray-300"
+      }`}
     >
       {/* Left Side: Drag Handle + Thumbnail + Product Info */}
       <div className="flex min-w-0 items-center gap-3.5">
@@ -17,6 +45,8 @@ export function ProductListItem({product, handleRemove}: ProductListItemProps) {
         <button
           type="button"
           aria-label="Reorder product"
+          onMouseDown={() => setCanDrag(true)}
+          onMouseUp={() => setCanDrag(false)}
           className="cursor-grab text-gray-400 hover:text-gray-600 active:cursor-grabbing"
         >
           <svg className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
@@ -31,7 +61,7 @@ export function ProductListItem({product, handleRemove}: ProductListItemProps) {
 
         {/* Image Placeholder Box */}
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F3F4F6] text-gray-400">
-            <s-thumbnail src={product.image ?? ''} alt={product.productTitle}/>
+          <s-thumbnail src={product.image ?? ""} alt={product.productTitle} />
         </div>
 
         {/* Title & Price/Stock */}
@@ -60,7 +90,7 @@ export function ProductListItem({product, handleRemove}: ProductListItemProps) {
         <button
           type="button"
           aria-label={`Remove ${product.productTitle}`}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 cursor-pointer"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
           onClick={() => handleRemove(product.variantId)}
         >
           <svg

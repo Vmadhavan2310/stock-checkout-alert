@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import ToggleRow from "./ToggleRow";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import type {
@@ -24,6 +25,10 @@ export default function SmartUpsell({
   updateProducts,
 }: SmartUpsellProps) {
   const shopify = useAppBridge();
+
+  const dragItem = useRef<number | null>(null);
+  const dragOverItem = useRef<number | null>(null);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
 
   const options = [
     {
@@ -74,8 +79,9 @@ export default function SmartUpsell({
         query: "status:active inventory_total:>0",
       },
     });
-    console.log(selectedProducts, "selectedProducts");
-    if(!selectedProducts?.length) return;
+
+    if (!selectedProducts?.length) return;
+
     const parsedProducts: ManualUpsellProductType[] = (
       selectedProducts ?? []
     ).flatMap((product) => {
@@ -97,20 +103,52 @@ export default function SmartUpsell({
         };
       });
     });
+
     updateSmartUpsell((prev) => ({ ...prev, manualProducts: parsedProducts }));
   };
 
   const handleToggle = (key: keyof SmartUpsellType, value: boolean) => {
     updateSmartUpsell((previous) => ({ ...previous, [key]: value }));
   };
-  console.log(products);
+
+  const handleDragStart = (index: number) => {
+    dragItem.current = index;
+    setDraggingIndex(index);
+  };
+
+  const handleDragEnter = (index: number) => {
+    dragOverItem.current = index;
+  };
+
+  const handleDragEnd = () => {
+    const fromIndex = dragItem.current;
+    const toIndex = dragOverItem.current;
+
+    if (fromIndex !== null && toIndex !== null && fromIndex !== toIndex) {
+      updateSmartUpsell((prev) => {
+        const updatedList = [...prev.manualProducts];
+        const [movedItem] = updatedList.splice(fromIndex, 1);
+        updatedList.splice(toIndex, 0, movedItem);
+
+        return {
+          ...prev,
+          manualProducts: updatedList,
+        };
+      });
+    }
+
+    dragItem.current = null;
+    dragOverItem.current = null;
+    setDraggingIndex(null);
+  };
+
   return (
     <s-section>
       <ToggleRow
         heading
         title="Smart upsell"
         description="Suggest alternatives when an item sells out"
-        icon="https://ik.imagekit.io/hs4gfzmpd/icons/smart-upsell-icon.png"
+        icon="https://ik.imagekit.io/hs4gfzmpd/icons/smart-upsell-icon.png?updatedAt=1797244940321"
         enabled={smartUpsell.enabled}
         handleToggle={handleToggle}
         toggleKey="enabled"
@@ -184,17 +222,19 @@ export default function SmartUpsell({
           <div className="my-4">
             <div className="flex gap-4">
               <button
+                type="button"
                 className="cursor-pointer basis-2/3 bg-[#121418] text-white px-4 py-2 rounded-sm flex gap-1 justify-center items-center"
                 onClick={handleManualProducts}
               >
                 <img
-                  src="https://ik.imagekit.io/hs4gfzmpd/icons/select-products-icon.png"
+                  src="https://ik.imagekit.io/hs4gfzmpd/icons/select-products-icon.png?updatedAt=1797246304989"
                   alt="add products"
                   className="h-4 w-4"
                 />
                 <span>Select Products</span>
               </button>
               <button
+                type="button"
                 className="basis-1/3 border rounded-sm cursor-pointer"
                 onClick={() =>
                   updateSmartUpsell((prev) => ({ ...prev, manualProducts: [] }))
@@ -208,10 +248,16 @@ export default function SmartUpsell({
           <div className="mt-4 w-full">
             {/* Product Cards Stack */}
             <div className="space-y-3">
-              {smartUpsell.manualProducts.map((product) => (
+              {smartUpsell.manualProducts.map((product, index) => (
                 <ProductListItem
+                  key={product.variantId || `${product.productId}-${index}`}
+                  index={index}
                   product={product}
                   handleRemove={handleRemove}
+                  onDragStart={handleDragStart}
+                  onDragEnter={handleDragEnter}
+                  onDragEnd={handleDragEnd}
+                  isDragging={draggingIndex === index}
                 />
               ))}
             </div>
