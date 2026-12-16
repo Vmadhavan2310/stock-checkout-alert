@@ -7,7 +7,8 @@ import SmartUpsell from "../components/SmartUpsell";
 import RecentActivity from "../components/RecentActivity";
 import CheckoutPreview from "../components/CheckoutPreview";
 import UpsellPreview from "../components/UpsellPreview";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAppBridge } from "@shopify/app-bridge-react";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   await authenticate.admin(request);
@@ -41,7 +42,7 @@ export type ManualUpsellProductType = {
   isAvailable: boolean;
   inventory: number;
 };
-type CheckoutConfigType = {
+export type CheckoutConfigType = {
   updatedAt: string;
   stockAlert: StockAlertType;
   upsell: SmartUpsellType;
@@ -71,13 +72,15 @@ const initialState: CheckoutConfigType = {
 const initialManualUpsellProducts: ManualUpsellProductType[] | [] = [];
 
 export default function Index() {
+  const shopify = useAppBridge();
   const [checkoutConfig, setCheckoutConfig] =
     useState<CheckoutConfigType>(initialState);
   const [manualUpsellProducts, setManualUpsellProducts] = useState(
     initialManualUpsellProducts,
   );
-
-  const updateStockAlert = (
+  const [loading, setLoading] = useState<boolean>(false);
+  const [isSaveEnabled, setIsSaveEnabled] = useState<boolean>(false);
+  const updateStockAlert = async (
     update: (previous: StockAlertType) => StockAlertType,
   ) => {
     setCheckoutConfig((previous) => ({
@@ -86,7 +89,7 @@ export default function Index() {
     }));
   };
 
-  const updateUpsell = (
+  const updateUpsell = async (
     update: (previous: SmartUpsellType) => SmartUpsellType,
   ) => {
     setCheckoutConfig((previous) => ({
@@ -94,10 +97,47 @@ export default function Index() {
       upsell: update(previous.upsell),
     }));
   };
-console.log(checkoutConfig)
+
+  useEffect(() => {
+    const hasChanges =
+      JSON.stringify(checkoutConfig) !== JSON.stringify(initialState);
+
+    if (hasChanges) {
+      shopify.saveBar.show("save-config");
+      setIsSaveEnabled(true);
+    } else {
+      shopify.saveBar.hide("save-config");
+      setIsSaveEnabled(false)
+    }
+  }, [checkoutConfig, initialState]);
+
+  const handleSave = async () => {
+    shopify.loading(true);
+    setLoading(true);
+    try {
+      await new Promise((res) => setTimeout(() => res(""), 2000));
+      console.log(checkoutConfig);
+      console.log("Changes Saved");
+      setLoading(false);
+    } catch (err) {
+      console.error("Save failed:", err);
+      shopify.toast.show("Could not save changes", { isError: true });
+    } finally {
+      await shopify.saveBar.hide("save-config");
+      shopify.loading(false);
+      setIsSaveEnabled(false);
+    }
+  };
+
+  const handleDiscard = () => {
+    console.log(checkoutConfig);
+    console.log("Changes Discarded");
+    setCheckoutConfig(initialState);
+    shopify.saveBar.hide("save-config");
+  };
   return (
     <s-page inlineSize="large">
-      <Banner />
+      <Banner checkoutConfig={checkoutConfig} isSaveEnabled={isSaveEnabled} loading={loading} handleSave={handleSave}/>
       <section className="relative -mt-12 grid grid-cols-1 items-start gap-6 px-3 pb-6 sm:px-6 lg:grid-cols-2">
         <div className="min-w-0">
           <s-stack gap="large">
@@ -121,6 +161,18 @@ console.log(checkoutConfig)
           </s-section>
         </div>
       </section>
+      <ui-save-bar id="save-config">
+        <button
+          onClick={handleSave}
+          {...{
+            variant: "primary",
+            loading: loading ? "" : undefined,
+          }}
+        >
+          Save
+        </button>
+        <button onClick={handleDiscard}>Discard</button>
+      </ui-save-bar>
     </s-page>
   );
 }
