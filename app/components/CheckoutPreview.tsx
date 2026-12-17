@@ -35,7 +35,7 @@ export default function CheckoutPreview({stockAlert}: CheckoutPreviewPropsType) 
                 <s-heading>Teapots</s-heading>
                 <s-stack direction="inline" gap="base" alignItems="center">
                   <h4 className="text-red-600">Item out of stock</h4>
-                  <s-button variant="primary">Remove</s-button>
+                  {stockAlert.allowRemove && <s-button variant="primary">Remove</s-button>}
                 </s-stack>
               </s-stack>
               <s-text>$35.00</s-text>

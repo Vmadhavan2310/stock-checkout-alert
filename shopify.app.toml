@@ -2,7 +2,7 @@
 
 client_id = "5e18016c27b5cedfa3cb8d4b0f892298"
 name = "Stock checkout alert"
-application_url = "https://credible-comfort-dwindling.ngrok-free.dev"
+application_url = "https://stock-checkout-alert.onrender.com"
 embedded = true
 
 [build]
@@ -28,7 +28,7 @@ api_version = "2027-01"
 scopes = "read_inventory,read_locations,read_markets_home,write_metaobject_definitions,write_metaobjects,write_products"
 
 [auth]
-redirect_urls = [ "https://credible-comfort-dwindling.ngrok-free.dev/api/auth" ]
+redirect_urls = [ "https://stock-checkout-alert.onrender.com/api/auth" ]
 
 [shop.metafields.app.checkout_config]
 name = "Checkout configuration"
