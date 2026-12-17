@@ -1,5 +1,5 @@
 import { authenticate } from "app/shopify.server";
-import { LoaderFunctionArgs } from "react-router";
+import { LoaderFunctionArgs, useLoaderData } from "react-router";
 import "../app.css";
 import Banner from "../components/Banner";
 import StockAlerts from "../components/StockAlerts";
@@ -9,10 +9,19 @@ import CheckoutPreview from "../components/CheckoutPreview";
 import UpsellPreview from "../components/UpsellPreview";
 import { useEffect, useState } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
+import { LOCATIONFETCH } from "app/graphql/Inventory_queries";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
-  return null;
+  const { admin } = await authenticate.admin(request);
+  const resp = await admin.graphql(LOCATIONFETCH);
+  const result = await resp.json();
+  const locations =
+    result?.data?.deliveryProfiles?.nodes[0]?.profileLocationGroups[0]
+      ?.locationGroup.locations.nodes ?? [];
+
+  return {
+    locations,
+  };
 };
 
 export type StockAlertType = {
@@ -72,6 +81,7 @@ const initialState: CheckoutConfigType = {
 };
 
 export default function Index() {
+  const {locations} = useLoaderData<typeof loader>();
   const shopify = useAppBridge();
   const [checkoutConfig, setCheckoutConfig] =
     useState<CheckoutConfigType>(initialState);
@@ -153,6 +163,7 @@ export default function Index() {
             <StockAlerts
               stockAlert={checkoutConfig.stockAlert}
               updateStockAlert={updateStockAlert}
+              locations={locations}
             />
             <SmartUpsell
               smartUpsell={checkoutConfig.upsell}

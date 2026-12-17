@@ -1,10 +1,7 @@
+import { Locationtype } from "./StockAlerts";
+
 interface InventoryLocationProps {
-  locations: {
-    id: string;
-    name: string;
-    isActive: boolean;
-    fulfillsOnlineOrders: boolean;
-  }[];
+  locations: Locationtype;
 }
 
 export function InventoryLocation({ locations }: InventoryLocationProps) {
@@ -12,11 +9,12 @@ export function InventoryLocation({ locations }: InventoryLocationProps) {
     <>
       <div className="flex flex-col gap-2.5 pt-2">
         <div>
-          <h3 className="text-base font-medium text-gray-900">
+          <h3>
             Fulfillment locations
           </h3>
-          <h4 className="mt-1 text-sm text-gray-500">
-            Stock is combined across these locations.
+          <h4 className="text-xs text-[#616161]">
+            {" "}
+            Stock is combined across these locations
           </h4>
         </div>
 

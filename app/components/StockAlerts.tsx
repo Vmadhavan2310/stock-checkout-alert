@@ -3,31 +3,26 @@ import type { StockAlertType } from "app/routes/app._index";
 import type { CallbackEvent } from "@shopify/polaris-types";
 import { InventoryLocation } from "./InventoryLocations";
 
+export type Locationtype = {
+    id: string;
+    name: string;
+    isActive: boolean;
+    fulfillsOnlineOrders: boolean;
+  }[];
+
 type StockAlertsProps = {
   stockAlert: StockAlertType;
+  locations: Locationtype;
   updateStockAlert: (
     update: (previous: StockAlertType) => StockAlertType,
   ) => void;
 };
 
-const locations = [
-  {
-    id: "gid://shopify/Location/114839552275",
-    name: "Otto",
-    isActive: true,
-    fulfillsOnlineOrders: true,
-  },
-  {
-    id: "gid://shopify/Location/113645879571",
-    name: "Shop location",
-    isActive: true,
-    fulfillsOnlineOrders: true,
-  },
-];
 
 export default function StockAlerts({
   stockAlert,
   updateStockAlert,
+  locations
 }: StockAlertsProps) {
   const handleToggle = (key: keyof StockAlertType, value: boolean) => {
     updateStockAlert((previous) => ({ ...previous, [key]: value }));
