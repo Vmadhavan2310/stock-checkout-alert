@@ -57,7 +57,7 @@ export function InventoryLocation({ locations }: InventoryLocationProps) {
         <p className="text-sm text-gray-500 underline">
           {" "}
           <s-link href="shopify:admin/settings/locations" target="_blank">
-            Manage in Shopify Settings, under Locations
+            Manage locations in Shopify Settings
           </s-link>
         </p>
       </div>
