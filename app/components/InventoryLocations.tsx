@@ -9,12 +9,11 @@ export function InventoryLocation({ locations }: InventoryLocationProps) {
     <>
       <div className="flex flex-col gap-2.5 pt-2">
         <div>
-          <h3>
-            Fulfillment locations
-          </h3>
+          <h3>Fulfillment locations</h3>
           <h4 className="text-xs text-[#616161]">
             {" "}
-            Stock is combined across these locations
+            Inventory is checked automatically by shipping profile and
+            destination
           </h4>
         </div>
 
