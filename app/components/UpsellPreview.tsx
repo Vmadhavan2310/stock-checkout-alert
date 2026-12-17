@@ -4,12 +4,12 @@ const recommendations = [
   {
     productTitle: "Canvas tote bag",
     image: "https://cdn.shopify.com/static/sample-images/garnished.jpeg",
-    variantTitle: "Defualt Title"
+    variantTitle: "Default Title",
   },
   {
     productTitle: "Sleeveless",
     image: "https://cdn.shopify.com/static/sample-images/bath.jpeg",
-    variantTitle: "Defualt Title"
+    variantTitle: "Default Title",
   },
 ] as const;
 
@@ -26,7 +26,7 @@ export default function UpsellPreview({ smartUpsell }: UpsellPreviewProps) {
 
   const previewProducts = manualProducts.length
     ? manualProducts.slice(0, maxProducts)
-    : recommendations
+    : recommendations;
 
   const fallbackImage =
     "https://cdn.shopify.com/shopifycloud/shopify/assets/no-image-2048-5e88c1b20e087fb7bbe9a3771824e743c244f437e4f8ba93bbf7b11b53f7824c_280x.gif";
@@ -47,8 +47,10 @@ export default function UpsellPreview({ smartUpsell }: UpsellPreviewProps) {
                   src={product?.image || fallbackImage}
                 />
                 <div>
-                <h4 className="font-bold text-white">{product.productTitle}</h4>
-                <h6 className="text-[#808080]">{product.variantTitle}</h6>
+                  <h4 className="font-bold text-white">
+                    {product.productTitle}
+                  </h4>
+                  <h6 className="text-[#808080]">{product.variantTitle}</h6>
                 </div>
                 <button className="rounded-sm bg-[#a3f0c4] px-4 py-2 font-bold text-[#0b2e20]">
                   Add

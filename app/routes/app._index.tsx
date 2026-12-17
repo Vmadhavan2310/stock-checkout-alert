@@ -146,12 +146,7 @@ export default function Index() {
   };
   return (
     <s-page inlineSize="large">
-      <Banner
-        checkoutConfig={checkoutConfig}
-        isSaveEnabled={isSaveEnabled}
-        loading={loading}
-        handleSave={handleSave}
-      />
+      <Banner />
       <section className="relative -mt-12 grid grid-cols-1 items-start gap-6 px-3 pb-6 sm:px-6 lg:grid-cols-2">
         <div className="min-w-0">
           <s-stack gap="large">
