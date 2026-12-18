@@ -23,16 +23,6 @@ type CheckoutConfig = {
     allowRemove: boolean;
     lowStockMessage: string;
   };
-  upsell: {
-    enabled: boolean;
-    title: string;
-    maxProducts: number;
-    source: "related" | "complementary" | "manual";
-    fallbackToRelated: boolean;
-    manualProducts: unknown[];
-    hideUnavailable: boolean;
-    removeAfterAdd: boolean;
-  };
 };
 
 const initialState: CheckoutConfig = {
@@ -42,16 +32,6 @@ const initialState: CheckoutConfig = {
     showExactQuantity: true,
     allowRemove: true,
     lowStockMessage: "Only {{ Qty }} left in stock. Hurry!!",
-  },
-  upsell: {
-    enabled: true,
-    title: "You might also like",
-    maxProducts: 6,
-    source: "complementary",
-    fallbackToRelated: true,
-    manualProducts: [],
-    hideUnavailable: true,
-    removeAfterAdd: true,
   },
 };
 
@@ -70,7 +50,7 @@ const isSameAlert = (a: InventoryAlert, b: InventoryAlert) =>
 
 export default () => {
   render(<Index />, document.body);
-};
+}
 
 function Index() {
   const checkoutConfigRef = useRef<CheckoutConfig>(initialState);
@@ -102,10 +82,6 @@ function Index() {
           stockAlert: {
             ...initialState.stockAlert,
             ...savedConfig.stockAlert,
-          },
-          upsell: {
-            ...initialState.upsell,
-            ...savedConfig.upsell,
           },
         };
       } catch (error) {
