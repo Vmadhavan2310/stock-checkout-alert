@@ -16,18 +16,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const resp = await admin.graphql(LOCATIONFETCH);
   const result = await resp.json();
   const locations =
-    result?.data?.deliveryProfiles?.nodes[0]?.profileLocationGroups[0]
-      ?.locationGroup.locations.nodes ?? [];
+    result?.data?.deliveryProfiles?.nodes?.[0]?.profileLocationGroups?.[0]
+      ?.locationGroup?.locations?.nodes ?? [];
+  const currencyCode = result?.data?.shop?.currencyCode ?? 'USD'
 
   return {
     locations,
+    currencyCode
   };
 };
 
 export type StockAlertType = {
   enabled: boolean;
   lowStockThreshold: number;
-  checkIntervalSeconds: number;
   showExactQuantity: boolean;
   allowRemove: boolean;
   lowStockMessage: string;
@@ -37,9 +38,9 @@ export type SmartUpsellType = {
   enabled: boolean;
   title: string;
   maxProducts: number;
-  source: string;
+  source: "related" | "complementary" | "manual";
   fallbackToRelated: boolean;
-  manualProducts: ManualUpsellProductType[] | [];
+  manualProducts: ManualUpsellProductType[];
   hideUnavailable: boolean;
   removeAfterAdd: boolean;
 };
@@ -51,6 +52,7 @@ export type ManualUpsellProductType = {
   variantTitle?: string;
   isAvailable: boolean;
   inventory: number;
+  price: number | string;
 };
 export type CheckoutConfigType = {
   updatedAt: string;
@@ -63,7 +65,6 @@ const initialState: CheckoutConfigType = {
   stockAlert: {
     enabled: true,
     lowStockThreshold: 5,
-    checkIntervalSeconds: 3,
     showExactQuantity: true,
     allowRemove: true,
     lowStockMessage: "Only {{ Qty }} left in stock",
@@ -81,15 +82,14 @@ const initialState: CheckoutConfigType = {
 };
 
 export default function Index() {
-  const {locations} = useLoaderData<typeof loader>();
-  const shopify = useAppBridge();
+  const { locations, currencyCode } = useLoaderData<typeof loader>();
+  const shopifyBridge = useAppBridge();
   const [checkoutConfig, setCheckoutConfig] =
     useState<CheckoutConfigType>(initialState);
   const [savedConfig, setSavedConfig] =
     useState<CheckoutConfigType>(initialState);
   const [loading, setLoading] = useState<boolean>(false);
-  const [isSaveEnabled, setIsSaveEnabled] = useState<boolean>(false);
-  const updateStockAlert = async (
+  const updateStockAlert = (
     update: (previous: StockAlertType) => StockAlertType,
   ) => {
     setCheckoutConfig((previous) => ({
@@ -98,7 +98,7 @@ export default function Index() {
     }));
   };
 
-  const updateUpsell = async (
+  const updateUpsell = (
     update: (previous: SmartUpsellType) => SmartUpsellType,
   ) => {
     setCheckoutConfig((previous) => ({
@@ -111,13 +111,11 @@ export default function Index() {
     const hasChanges =
       JSON.stringify(checkoutConfig) !== JSON.stringify(savedConfig);
     if (hasChanges) {
-      shopify.saveBar.show("save-config");
-      setIsSaveEnabled(true);
+      shopifyBridge.saveBar.show("save-config");
     } else {
-      shopify.saveBar.hide("save-config");
-      setIsSaveEnabled(false);
+      shopifyBridge.saveBar.hide("save-config");
     }
-  }, [checkoutConfig, savedConfig]);
+  }, [checkoutConfig, savedConfig, shopifyBridge]);
 
   const handleSave = async () => {
     const {
@@ -125,35 +123,35 @@ export default function Index() {
     } = checkoutConfig;
 
     if (!title.trim()) {
-      shopify.toast.show("Please enter an upsell title.");
+      shopifyBridge.toast.show("Please enter an upsell title.");
       return;
     }
 
     if (source === "manual" && manualProducts.length === 0) {
-      shopify.toast.show("Please select at least one manual product.");
+      shopifyBridge.toast.show("Please select at least one manual product.");
       return;
     }
-    shopify.loading(true);
+    shopifyBridge.loading(true);
     setLoading(true);
     try {
-      console.log(checkoutConfig);
       await new Promise((res) => setTimeout(() => res(""), 2000));
-      setLoading(false);
-    } catch (err) {
-      shopify.toast.show("Could not save changes", { isError: true });
-    } finally {
-      await shopify.saveBar.hide("save-config");
-      shopify.loading(false);
-      setIsSaveEnabled(false);
+      await shopifyBridge.saveBar.hide("save-config");
       setSavedConfig(checkoutConfig);
+    } catch (err) {
+      shopifyBridge.toast.show("Could not save changes", { isError: true });
+    } finally {
+      setLoading(false);
+      shopifyBridge.loading(false);
     }
   };
 
   const handleDiscard = () => {
-    setCheckoutConfig(initialState);
-    shopify.saveBar.hide("save-config");
     setCheckoutConfig(savedConfig);
+    shopifyBridge.saveBar.hide("save-config");
   };
+
+  console.log("checkoutConfig", checkoutConfig);
+  console.log(currencyCode)
   return (
     <s-page inlineSize="large">
       <Banner />
@@ -168,6 +166,7 @@ export default function Index() {
             <SmartUpsell
               smartUpsell={checkoutConfig.upsell}
               updateSmartUpsell={updateUpsell}
+              currencyCode = {currencyCode}
             />
             <RecentActivity />
           </s-stack>

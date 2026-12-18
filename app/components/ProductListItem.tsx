@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { ManualUpsellProductType } from "app/routes/app._index";
+import type { KeyboardEvent } from "react";
+import type { ManualUpsellProductType } from "app/routes/app._index";
 
 type ProductListItemProps = {
   product: ManualUpsellProductType;
   index: number;
+  count: number;
   handleRemove: (id: string) => void;
   onDragStart: (index: number) => void;
   onDragEnter: (index: number) => void;
@@ -14,6 +16,7 @@ type ProductListItemProps = {
 export function ProductListItem({
   product,
   index,
+  count,
   handleRemove,
   onDragStart,
   onDragEnter,
@@ -22,6 +25,26 @@ export function ProductListItem({
 }: ProductListItemProps) {
   // Only allow dragging when grabbing the 6-dot handle
   const [canDrag, setCanDrag] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+
+  const handleReorderKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const nextIndex =
+      event.key === "ArrowUp"
+        ? index - 1
+        : event.key === "ArrowDown"
+          ? index + 1
+          : index;
+
+    if (nextIndex === index || nextIndex < 0 || nextIndex >= count) return;
+
+    event.preventDefault();
+    onDragStart(index);
+    onDragEnter(nextIndex);
+    onDragEnd();
+    setAnnouncement(
+      `Moved ${product.productTitle} to position ${nextIndex + 1} of ${count}.`,
+    );
+  };
 
   return (
     <div
@@ -44,12 +67,19 @@ export function ProductListItem({
         {/* 6-Dot Drag Handle */}
         <button
           type="button"
-          aria-label="Reorder product"
+          aria-label={`Reorder ${product.productTitle}, position ${index + 1} of ${count}. Use the up and down arrow keys to move.`}
+          aria-keyshortcuts="ArrowUp ArrowDown"
           onMouseDown={() => setCanDrag(true)}
           onMouseUp={() => setCanDrag(false)}
-          className="cursor-grab text-gray-400 hover:text-gray-600 active:cursor-grabbing"
+          onKeyDown={handleReorderKeyDown}
+          className="cursor-grab text-gray-400 hover:text-gray-600 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
         >
-          <svg className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
+          <svg
+            aria-hidden="true"
+            className="h-4 w-4"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+          >
             <circle cx="5.5" cy="3" r="1.15" />
             <circle cx="10.5" cy="3" r="1.15" />
             <circle cx="5.5" cy="8" r="1.15" />
@@ -58,10 +88,13 @@ export function ProductListItem({
             <circle cx="10.5" cy="13" r="1.15" />
           </svg>
         </button>
+        <span aria-live="polite" className="sr-only">
+          {announcement}
+        </span>
 
         {/* Image Placeholder Box */}
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F3F4F6] text-gray-400">
-          <s-thumbnail src={product.image ?? ""} alt={product.productTitle} />
+          <s-thumbnail src={product.image ?? ""} alt="" />
         </div>
 
         {/* Title & Price/Stock */}
@@ -70,7 +103,11 @@ export function ProductListItem({
             {product.productTitle}
           </h4>
           <p className="mt-0.5 truncate text-[13px] text-gray-500">
-            {product.variantTitle} <span className="mx-1">•</span> {product.inventory} Qty
+            {product.variantTitle}{" "}
+            <span aria-hidden="true" className="mx-1">
+              •
+            </span>{" "}
+            {product.inventory} Qty
           </p>
         </div>
       </div>
@@ -94,6 +131,7 @@ export function ProductListItem({
           onClick={() => handleRemove(product.variantId)}
         >
           <svg
+            aria-hidden="true"
             className="h-4 w-4"
             fill="none"
             stroke="currentColor"

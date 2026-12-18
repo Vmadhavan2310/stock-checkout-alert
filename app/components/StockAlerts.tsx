@@ -3,26 +3,25 @@ import type { StockAlertType } from "app/routes/app._index";
 import type { CallbackEvent } from "@shopify/polaris-types";
 import { InventoryLocation } from "./InventoryLocations";
 
-export type Locationtype = {
-    id: string;
-    name: string;
-    isActive: boolean;
-    fulfillsOnlineOrders: boolean;
-  }[];
+export type LocationType = {
+  id: string;
+  name: string;
+  isActive: boolean;
+  fulfillsOnlineOrders: boolean;
+}[];
 
 type StockAlertsProps = {
   stockAlert: StockAlertType;
-  locations: Locationtype;
+  locations: LocationType;
   updateStockAlert: (
     update: (previous: StockAlertType) => StockAlertType,
   ) => void;
 };
 
-
 export default function StockAlerts({
   stockAlert,
   updateStockAlert,
-  locations
+  locations,
 }: StockAlertsProps) {
   const handleToggle = (key: keyof StockAlertType, value: boolean) => {
     updateStockAlert((previous) => ({ ...previous, [key]: value }));
@@ -59,6 +58,8 @@ export default function StockAlerts({
         <div>
           <h4 className="mb-2">Low stock message</h4>
           <s-text-field
+            label="Low stock message"
+            labelAccessibilityVisibility="exclusive"
             placeholder="Only {{quantity}} left in stock"
             minLength={5}
             maxLength={50}
@@ -82,7 +83,7 @@ export default function StockAlerts({
       <div className="mt-6 mb-2">
         <s-divider color="strong" />
       </div>
-      <ToggleRow
+      <ToggleRow<StockAlertType>
         title={"Show exact quantity"}
         description={'Display "Only 3 left" instead of a generic warning'}
         enabled={stockAlert.showExactQuantity}
@@ -92,7 +93,7 @@ export default function StockAlerts({
       <div className="mt-6 mb-2">
         <s-divider color="strong" />
       </div>
-      <ToggleRow
+      <ToggleRow<StockAlertType>
         title={"Let buyers remove sold-out items"}
         description={"Adds a one-tap Remove button"}
         enabled={stockAlert.allowRemove}

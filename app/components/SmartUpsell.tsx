@@ -12,37 +12,40 @@ type SmartUpsellProps = {
   updateSmartUpsell: (
     update: (previous: SmartUpsellType) => SmartUpsellType,
   ) => void;
+  currencyCode: string;
 };
+
+const options = [
+  {
+    value: "related",
+    label: "Related Products",
+    description:
+      "Automatically recommends items similar to what the customer is currently viewing or adding to their cart.",
+  },
+  {
+    value: "complementary",
+    label: "Complementary",
+    description: "",
+  },
+  {
+    value: "manual",
+    label: "Manual Products",
+    description:
+      "Lets you hand-pick the exact products you want to display as upsells.",
+  },
+] as const;
 
 export default function SmartUpsell({
   smartUpsell,
   updateSmartUpsell,
+  currencyCode
 }: SmartUpsellProps) {
   const shopify = useAppBridge();
+  console.log(shopify)
 
   const dragItem = useRef<number | null>(null);
   const dragOverItem = useRef<number | null>(null);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
-
-  const options = [
-    {
-      value: "related",
-      label: "Related Products",
-      description:
-        "Automatically recommends items similar to what the customer is currently viewing or adding to their cart.",
-    },
-    {
-      value: "complementary",
-      label: "Complementary",
-      description: "",
-    },
-    {
-      value: "manual",
-      label: "Manual Products",
-      description:
-        "Lets you hand-pick the exact products you want to display as upsells.",
-    },
-  ];
 
   const activeOption = options.find((opt) => opt.value === smartUpsell.source);
 
@@ -55,49 +58,62 @@ export default function SmartUpsell({
     }));
   };
 
+  function formatCurrency(amount: number, currencyCode: string, locale = "en-US") {
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: currencyCode,
+  }).format(amount);
+}
+
   const handleManualProducts = async () => {
-    const selectedProducts = await shopify.resourcePicker({
-      type: "product",
-      multiple: Number(smartUpsell.maxProducts),
-      selectionIds: smartUpsell.manualProducts.map((product) => {
-        return {
+    try {
+      const selectedProducts = await shopify.resourcePicker({
+        type: "product",
+        multiple: smartUpsell.maxProducts,
+        selectionIds: smartUpsell.manualProducts.map((product) => ({
           id: product.productId,
           variants: product.variantId ? [{ id: product.variantId }] : [],
-        };
-      }),
-      filter: {
-        variants: true,
-        draft: false,
-        archived: false,
-        query: "status:active inventory_total:>0",
-      },
-    });
-
-    if (!selectedProducts?.length) return;
-
-    const parsedProducts: ManualUpsellProductType[] = (
-      selectedProducts ?? []
-    ).flatMap((product) => {
-      const variants = product.variants ?? [];
-
-      return variants.map((variant) => {
-        const image = variant.image;
-        return {
-          productId: product.id,
-          productTitle: product.title,
-          image:
-            (typeof image === "string" ? image : image?.originalSrc) ??
-            product.images?.[0]?.originalSrc ??
-            null,
-          variantId: variant.id ?? "",
-          variantTitle: variant.title ?? "",
-          isAvailable: variant.availableForSale ?? false,
-          inventory: variant.inventoryQuantity ?? 0,
-        };
+        })),
+        filter: {
+          variants: true,
+          draft: false,
+          archived: false,
+          query: "status:active inventory_total:>0",
+        },
       });
-    });
 
-    updateSmartUpsell((prev) => ({ ...prev, manualProducts: parsedProducts }));
+      if (!selectedProducts?.length) return;
+console.log("Selected products:", selectedProducts);
+      const parsedProducts: ManualUpsellProductType[] =
+        selectedProducts.flatMap((product) =>
+          (product.variants ?? []).map((variant) => {
+            const image = variant.image;
+            return {
+              productId: product.id,
+              productTitle: product.title,
+              image:
+                (typeof image === "string" ? image : image?.originalSrc) ??
+                product.images?.[0]?.originalSrc ??
+                null,
+              variantId: variant.id ?? "",
+              price: formatCurrency(Number(variant?.price), currencyCode),
+              variantTitle: variant.title ?? "",
+              isAvailable: variant.availableForSale ?? false,
+              inventory: variant.inventoryQuantity ?? 0,
+            };
+          }),
+        );
+
+      updateSmartUpsell((prev) => ({
+        ...prev,
+        manualProducts: parsedProducts,
+      }));
+    } catch (error) {
+      console.error("Unable to select upsell products:", error);
+      shopify.toast.show("Unable to select products. Please try again.", {
+        isError: true,
+      });
+    }
   };
 
   const handleToggle = (key: keyof SmartUpsellType, value: boolean) => {
@@ -186,7 +202,8 @@ export default function SmartUpsell({
           </s-select>
         </div>
       </div>
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <fieldset className="mt-4 grid grid-cols-1 gap-3 border-0 p-0 sm:grid-cols-3">
+        <legend className="sr-only">Recommendation source</legend>
         {options.map((option) => (
           <label key={option.value} className="cursor-pointer">
             <input
@@ -194,42 +211,44 @@ export default function SmartUpsell({
               name="upsell_source"
               value={option.value}
               checked={smartUpsell.source === option.value}
-              onChange={(e) =>
+              onChange={() =>
                 updateSmartUpsell((previous) => ({
                   ...previous,
-                  source: e.target.value,
+                  source: option.value,
                 }))
               }
               className="peer sr-only"
             />
-            <div className="flex h-12 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-xs font-medium text-gray-700 transition-all hover:border-gray-300 hover:bg-[#A3F3C5]/15 peer-checked:border-[#121418] peer-checked:bg-[#121418] peer-checked:text-white peer-checked:ring-2 peer-checked:ring-[#A3F3C5]/60 peer-checked:hover:bg-[#1d232c]">
+            <span className="flex h-12 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-xs font-medium text-gray-700 transition-all hover:border-gray-300 hover:bg-[#A3F3C5]/15 peer-checked:border-[#121418] peer-checked:bg-[#121418] peer-checked:text-white peer-checked:ring-2 peer-checked:ring-[#A3F3C5]/60 peer-checked:hover:bg-[#1d232c] peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
               {option.label}
-            </div>
+            </span>
           </label>
         ))}
-      </div>
-      {/* Dynamic Description Box */}
-      {/* {activeOption && <h4 className="mt-2">{activeOption.description}</h4>} */}
+      </fieldset>
 
-            {smartUpsell.source === "related" && (
+      {smartUpsell.source === "related" && (
         <div className="py-2">
-          <s-banner tone="info">
-              {activeOption?.description}
-          </s-banner>
+          <s-banner tone="info">{activeOption?.description}</s-banner>
         </div>
       )}
 
       {smartUpsell.source === "complementary" && (
         <div className="py-2">
           <s-banner tone="success">
-            Complementary products are managed in <s-link href="shopify:admin/apps/search-and-discovery" target="_blank">Shopify Search &amp;
-            Discovery.</s-link> Products without pairs will show related items instead.
+            Complementary products are managed in{" "}
+            <s-link
+              href="shopify:admin/apps/search-and-discovery"
+              target="_blank"
+            >
+              Shopify Search &amp; Discovery.
+            </s-link>{" "}
+            Products without pairs will show related items instead.
           </s-banner>
         </div>
       )}
       {smartUpsell.source === "manual" && (
         <>
-        <h4 className="mt-2">{activeOption?.description}</h4>
+          <p className="mt-2">{activeOption?.description}</p>
           <div className="my-4">
             <div className="flex gap-4">
               <button
@@ -239,14 +258,16 @@ export default function SmartUpsell({
               >
                 <img
                   src="https://ik.imagekit.io/hs4gfzmpd/icons/select-products-icon.png?updatedAt=1797246304989"
-                  alt="add products"
+                  alt=""
+                  aria-hidden="true"
                   className="h-4 w-4"
                 />
                 <span>Select Products</span>
               </button>
               <button
                 type="button"
-                className={`basis-1/3 border rounded-sm cursor-pointer ${!smartUpsell.manualProducts.length && 'opacity-50 pointer-events-none'}`}
+                disabled={!smartUpsell.manualProducts.length}
+                className={`basis-1/3 border rounded-sm cursor-pointer ${!smartUpsell.manualProducts.length && "opacity-50 pointer-events-none"}`}
                 onClick={() =>
                   updateSmartUpsell((prev) => ({ ...prev, manualProducts: [] }))
                 }
@@ -258,20 +279,22 @@ export default function SmartUpsell({
 
           <div className="mt-4 w-full">
             {/* Product Cards Stack */}
-            <div className="space-y-3">
+            <ul className="space-y-3">
               {smartUpsell.manualProducts.map((product, index) => (
-                <ProductListItem
-                  key={product.variantId || `${product.productId}-${index}`}
-                  index={index}
-                  product={product}
-                  handleRemove={handleRemove}
-                  onDragStart={handleDragStart}
-                  onDragEnter={handleDragEnter}
-                  onDragEnd={handleDragEnd}
-                  isDragging={draggingIndex === index}
-                />
+                <li key={product.variantId || `${product.productId}-${index}`}>
+                  <ProductListItem
+                    index={index}
+                    count={smartUpsell.manualProducts.length}
+                    product={product}
+                    handleRemove={handleRemove}
+                    onDragStart={handleDragStart}
+                    onDragEnter={handleDragEnter}
+                    onDragEnd={handleDragEnd}
+                    isDragging={draggingIndex === index}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </>
       )}
@@ -279,7 +302,7 @@ export default function SmartUpsell({
         <s-divider color="strong" />
       </div>
       <div className="my-2">
-        <ToggleRow
+        <ToggleRow<SmartUpsellType>
           title={"Hide unavailable products"}
           description={"Never recommend something that is also sold out"}
           handleToggle={handleToggle}
@@ -291,7 +314,7 @@ export default function SmartUpsell({
         <s-divider color="strong" />
       </div>
       <div className="my-2">
-        <ToggleRow
+        <ToggleRow<SmartUpsellType>
           title={"Remove a product once it's added"}
           description={"Keeps the slider fresh after each add"}
           handleToggle={handleToggle}

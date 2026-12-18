@@ -38,5 +38,8 @@ export const LOCATIONFETCH = `
                 }
             }
         }
+        shop {
+            currencyCode
+        }
     }
 `;
