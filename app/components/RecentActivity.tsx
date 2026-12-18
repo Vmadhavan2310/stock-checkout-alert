@@ -2,12 +2,14 @@ import { CalendarDays, Clock3 } from "lucide-react";
 import type { ActivityType } from "app/types";
 
 const activities: ActivityType[] = [
-  { time: "2 min ago", text: "Low stock alert shown for “Hydrating Toner”" },
-  {
-    time: "6 min ago",
-    text: "Upsell recommendation clicked for “Face Moisturizer”",
-  },
-  { time: "12 min ago", text: "Low stock alert shown for “Vitamin C Serum”" },
+  // { time: "2 min ago", text: "Low stock alert shown for “Hydrating Toner”" },
+  // {
+  //   time: "6 min ago",
+  //   text: "Upsell recommendation clicked for “Face Moisturizer”",
+  // },
+  // { time: "12 min ago", text: "Low stock alert shown for “Vitamin C Serum”" },
+  
+  
 ];
 
 export default function RecentActivity() {
@@ -30,7 +32,7 @@ export default function RecentActivity() {
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute left-0 top-1/2 z-[1] -mt-[6px] h-[12px] w-[12px] rounded-full ${isLast ? "bg-[#b9b4a6]" : "bg-[#0b7a55]"}`}
+                  className="absolute left-0 top-1/2 z-[1] -mt-[6px] h-[12px] w-[12px] rounded-full bg-[#0b7a55]"
                 />
                 {!isLast && (
                   <span
@@ -49,11 +51,11 @@ export default function RecentActivity() {
           })}
         </ul>
       ) : (
-        <div className="rounded-2xl bg-white p-6">
+        <div className="rounded-2xl bg-white p-2">
           {/* Empty State */}
-          <div className="flex flex-col items-center justify-center py-4 text-center border-[#a3f0c4]">
+          <div className="flex flex-col items-center justify-center text-center border-[#a3f0c4]">
             {/* Illustration */}
-            <div className="relative mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-[#a3f0c4]">
+            <div className="relative mb-6 flex h-14 w-14 items-center justify-center rounded-3xl bg-[#a3f0c4]">
               <CalendarDays size={40} strokeWidth={1.3} />
 
               <div className="absolute -bottom-2 -right-3 flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-[#a3f0c4]">
@@ -66,7 +68,7 @@ export default function RecentActivity() {
               No recent activity yet
             </h3>
 
-            <p className="mt-2 max-w-sm text-sm text-gray-500">
+            <p className="max-w-sm text-xs text-gray-500">
               Latest actions will appear here.
             </p>
           </div>
