@@ -1,28 +1,5 @@
-import {
-  fallbackImage,
-  UpsellPreviewProduct,
-  type SmartUpsellType,
-} from "app/routes/app._index";
-
-const fallbackProducts = [
-  {
-    productTitle: "Canvas tote bag",
-    image: "https://cdn.shopify.com/static/sample-images/garnished.jpeg",
-    variantTitle: "Default Title",
-    price: "$29.99",
-  },
-  {
-    productTitle: "Sleeveless",
-    image: "https://cdn.shopify.com/static/sample-images/bath.jpeg",
-    variantTitle: "Default Title",
-    price: "$19.99",
-  },
-] as const;
-
-interface UpsellPreviewProps {
-  smartUpsell: SmartUpsellType;
-  previewProducts: UpsellPreviewProduct[];
-}
+import { fallbackImage, fallbackProductsUpsell } from "app/constants";
+import type { UpsellPreviewProps } from "app/types";
 
 export default function UpsellPreview({
   smartUpsell,
@@ -33,7 +10,7 @@ export default function UpsellPreview({
   const maxProducts = smartUpsell.maxProducts;
   const availableProducts = previewProducts.length
     ? previewProducts
-    : fallbackProducts;
+    : fallbackProductsUpsell;
 
   const displayProducts = manualProducts.length
     ? manualProducts.slice(0, maxProducts)

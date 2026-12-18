@@ -1,17 +1,6 @@
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
-import type { ManualUpsellProductType } from "app/routes/app._index";
-
-type ProductListItemProps = {
-  product: ManualUpsellProductType;
-  index: number;
-  count: number;
-  handleRemove: (id: string) => void;
-  onDragStart: (index: number) => void;
-  onDragEnter: (index: number) => void;
-  onDragEnd: () => void;
-  isDragging?: boolean;
-};
+import type { ProductListItemProps } from "app/types";
 
 export function ProductListItem({
   product,

@@ -1,18 +1,8 @@
-import type { SmartUpsellType, StockAlertType } from "app/routes/app._index";
-
-type BooleanKeys<T> = {
-  [Key in keyof T]-?: T[Key] extends boolean ? Key : never;
-}[keyof T];
-
-interface ToggleRowProps<T> {
-  title: string;
-  description: string;
-  heading?: boolean;
-  icon?: string;
-  enabled: boolean;
-  toggleKey: BooleanKeys<T>;
-  handleToggle: (key: BooleanKeys<T>, value: boolean) => void;
-}
+import type {
+  SmartUpsellType,
+  StockAlertType,
+  ToggleRowProps,
+} from "app/types";
 
 export default function ToggleRow<T extends StockAlertType | SmartUpsellType>({
   title,

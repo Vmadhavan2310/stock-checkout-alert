@@ -3,17 +3,10 @@ import ToggleRow from "./ToggleRow";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import type {
   ManualUpsellProductType,
+  SmartUpsellProps,
   SmartUpsellType,
-} from "app/routes/app._index";
+} from "app/types";
 import { ProductListItem } from "./ProductListItem";
-
-type SmartUpsellProps = {
-  smartUpsell: SmartUpsellType;
-  updateSmartUpsell: (
-    update: (previous: SmartUpsellType) => SmartUpsellType,
-  ) => void;
-  currencyCode: string;
-};
 
 const options = [
   {

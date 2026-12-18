@@ -1,5 +1,7 @@
 import { CalendarDays, Clock3 } from "lucide-react";
-const activities: {time: string; text: string}[] | [] = [
+import type { ActivityType } from "app/types";
+
+const activities: ActivityType[] = [
   { time: "2 min ago", text: "Low stock alert shown for “Hydrating Toner”" },
   {
     time: "6 min ago",

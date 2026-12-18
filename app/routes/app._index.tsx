@@ -18,105 +18,18 @@ import {
   LOCATIONFETCH,
   SETCONFIGMETAFIELD,
 } from "app/graphql/Inventory_queries";
+import type {
+  CheckoutConfigType,
+  PreviewProduct,
+  ShopifyProduct,
+  ShopifyProductUpsell,
+  SmartUpsellType,
+  StockAlertType,
+  UpsellPreviewProduct,
+} from "app/types";
+import { defaultConfig, fallbackImage } from "app/constants";
 
-export type StockAlertType = {
-  enabled: boolean;
-  lowStockThreshold: number;
-  showExactQuantity: boolean;
-  allowRemove: boolean;
-  lowStockMessage: string;
-};
 
-export type SmartUpsellType = {
-  enabled: boolean;
-  title: string;
-  maxProducts: number;
-  source: "related" | "complementary" | "manual";
-  fallbackToRelated: boolean;
-  manualProducts: ManualUpsellProductType[];
-  hideUnavailable: boolean;
-  removeAfterAdd: boolean;
-};
-export type ManualUpsellProductType = {
-  productId: string;
-  productTitle: string;
-  image: string | null;
-  variantId: string;
-  variantTitle?: string;
-  isAvailable: boolean;
-  inventory: number;
-  price: number | string;
-};
-export type CheckoutConfigType = {
-  stockAlert: StockAlertType;
-  upsell: SmartUpsellType;
-};
-
-type ShopifyProduct = {
-  id: string;
-  title: string;
-  featuredMedia?: {
-    preview?: {
-      image?: {
-        url: string;
-        altText?: string | null;
-      } | null;
-    } | null;
-  } | null;
-  priceRangeV2: {
-    minVariantPrice: {
-      amount: string;
-    };
-  };
-};
-
-export type ShopifyProductUpsell = ShopifyProduct & {
-  variants: {
-    nodes: {
-      id: string;
-      price: string;
-      title: string;
-    }[];
-  };
-};
-
-export type PreviewProduct = {
-  id: string;
-  title: string;
-  image: string;
-  price: string;
-  status: "low-stock" | "out-of-stock";
-};
-
-export type UpsellPreviewProduct = {
-  productTitle: string;
-  image: string;
-  variantTitle: string;
-  price: string;
-};
-
-const defaultConfig: CheckoutConfigType = {
-  stockAlert: {
-    enabled: true,
-    lowStockThreshold: 5,
-    showExactQuantity: true,
-    allowRemove: true,
-    lowStockMessage: "Only {{ Qty }} left in stock",
-  },
-  upsell: {
-    enabled: true,
-    title: "You might also like",
-    maxProducts: 4,
-    source: "related",
-    fallbackToRelated: true,
-    manualProducts: [],
-    hideUnavailable: false,
-    removeAfterAdd: true,
-  },
-};
-
-export const fallbackImage =
-  "https://cdn.shopify.com/shopifycloud/shopify/assets/no-image-2048-5e88c1b20e087fb7bbe9a3771824e743c244f437e4f8ba93bbf7b11b53f7824c_280x.gif";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);

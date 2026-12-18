@@ -1,8 +1,4 @@
-import type { LocationType } from "./StockAlerts";
-
-interface InventoryLocationProps {
-  locations: LocationType;
-}
+import type { InventoryLocationProps } from "app/types";
 
 export function InventoryLocation({ locations }: InventoryLocationProps) {
   return (

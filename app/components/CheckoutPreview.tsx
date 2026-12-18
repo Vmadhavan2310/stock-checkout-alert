@@ -1,36 +1,15 @@
-import type { PreviewProduct, StockAlertType } from "app/routes/app._index";
-
-interface CheckoutPreviewPropsType {
-  stockAlert: StockAlertType;
-  previewProducts: PreviewProduct[];
-}
-
-const fallbackProducts = [
-  {
-    id: "1",
-    title: "Canvas tote bag",
-    image: "https://cdn.shopify.com/static/sample-images/garnished.jpeg",
-    price: "$32.00",
-    status: "low-stock",
-  },
-  {
-    id: "2",
-    title: "Teapots",
-    image: "https://cdn.shopify.com/static/sample-images/teapot.jpg",
-    price: "$35.00",
-    status: "out-of-stock",
-  },
-];
+import { fallbackProductsCheckout } from "app/constants";
+import type { CheckoutPreviewProps } from "app/types";
 
 export default function CheckoutPreview({
   stockAlert,
   previewProducts,
-}: CheckoutPreviewPropsType) {
+}: CheckoutPreviewProps) {
   const lowStockMessage = stockAlert.lowStockMessage.replace(
     /\{\{\s*qty\s*\}\}/gi,
     stockAlert.showExactQuantity ? String(5) : "",
   );
-  const products = previewProducts.length ? previewProducts : fallbackProducts;
+  const products = previewProducts.length ? previewProducts : fallbackProductsCheckout;
   return (
     <div className="mx-auto w-full rounded-xl bg-[#e7e2d4] p-3 font-[raleway] text-[#111111] sm:p-6">
       <h2 className="w-max text-xs font-semibold">

@@ -1,22 +1,10 @@
 import ToggleRow from "./ToggleRow";
-import type { StockAlertType } from "app/routes/app._index";
+import type {
+  StockAlertsProps,
+  StockAlertType,
+} from "app/types";
 import type { CallbackEvent } from "@shopify/polaris-types";
 import { InventoryLocation } from "./InventoryLocations";
-
-export type LocationType = {
-  id: string;
-  name: string;
-  isActive: boolean;
-  fulfillsOnlineOrders: boolean;
-}[];
-
-type StockAlertsProps = {
-  stockAlert: StockAlertType;
-  locations: LocationType;
-  updateStockAlert: (
-    update: (previous: StockAlertType) => StockAlertType,
-  ) => void;
-};
 
 export default function StockAlerts({
   stockAlert,
