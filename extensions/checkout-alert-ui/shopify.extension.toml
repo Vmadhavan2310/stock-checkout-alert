@@ -51,3 +51,8 @@ network_access = true
 # type = "single_line_text_field"
 # name = "Banner title"
 # description = "Enter a title for the banner"
+
+[[extensions.metafields]]
+namespace = "$app"
+key = "checkout_config"
+owner_type = "SHOP"

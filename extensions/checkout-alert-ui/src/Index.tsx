@@ -1,6 +1,6 @@
 import "@shopify/ui-extensions/preact";
 import { render } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 const STOCK_API_URL =
   "https://credible-comfort-dwindling.ngrok-free.dev/api/checkout-stock";
@@ -32,13 +32,38 @@ export default () => {
 };
 
 function Index() {
-  const { target, applyCartLinesChange, storage } = shopify;
+  const checkoutConfigRef = useRef<Record<string, unknown> | null>(null);
+
+  const { target, applyCartLinesChange, storage, appMetafields } = shopify;
+
   const variantId = target.value.merchandise.id;
   const productId = target.value.merchandise.product.id;
 
   const [inventoryAlert, setInventoryAlert] =
     useState<InventoryAlert>(INITIAL_ALERT);
 
+useEffect(() => {
+  const updateConfig = () => {
+    const entry = appMetafields.value.find(
+      ({ target, metafield }) =>
+        target.type === "shop" &&
+        metafield.key === "checkout_config",
+    );
+
+    try {
+      checkoutConfigRef.current = entry
+        ? JSON.parse(String(entry.metafield.value))
+        : null;
+    } catch {
+      checkoutConfigRef.current = null;
+    }
+  };
+
+  const unsubscribe = appMetafields.subscribe(updateConfig);
+  updateConfig();
+
+  return unsubscribe;
+}, [appMetafields]);
   // Poll stock for this variant
   useEffect(() => {
     let active = true;
@@ -128,7 +153,7 @@ function Index() {
       console.error("Remove line failed:", error);
     }
   };
-
+console.log(checkoutConfigRef)
   return (
     <>
       {inventoryAlert.isZeroInventory && (
