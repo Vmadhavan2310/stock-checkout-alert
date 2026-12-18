@@ -45,12 +45,25 @@ export default function StockAlerts({
             label="Low stock at or below"
             labelAccessibilityVisibility="exclusive"
             value={String(stockAlert.lowStockThreshold)}
+            min={1}
+            max={100}
+            step={1}
             onInput={(e: CallbackEvent<"s-number-field">) => {
               const currentVal =
                 e.currentTarget.value ?? stockAlert.lowStockThreshold;
               updateStockAlert((prev) => ({
                 ...prev,
                 lowStockThreshold: Number(currentVal),
+              }));
+            }}
+            onChange={(e) => {
+              const rawValue = e.currentTarget.value;
+              if (rawValue === "") return;
+              const parsedValue = Number(rawValue);
+              if (!Number.isFinite(parsedValue)) return;
+              updateStockAlert((prev) => ({
+                ...prev,
+                lowStockThreshold: Math.min(100, Math.max(1, parsedValue)),
               }));
             }}
           />

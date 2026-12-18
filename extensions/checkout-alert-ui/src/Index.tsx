@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 const STOCK_API_URL =
   "https://credible-comfort-dwindling.ngrok-free.dev/api/checkout-stock";
+
 const POLL_INTERVAL_MS = 5000;
 const ZERO_PRODUCTS_KEY = "zeroProducts";
 
@@ -12,6 +13,46 @@ type InventoryAlert = {
   isZeroInventory: boolean;
   isLowInventory: boolean;
   inventoryQty: number;
+};
+
+type CheckoutConfig = {
+  stockAlert: {
+    enabled: boolean;
+    lowStockThreshold: number;
+    showExactQuantity: boolean;
+    allowRemove: boolean;
+    lowStockMessage: string;
+  };
+  upsell: {
+    enabled: boolean;
+    title: string;
+    maxProducts: number;
+    source: "related" | "complementary" | "manual";
+    fallbackToRelated: boolean;
+    manualProducts: unknown[];
+    hideUnavailable: boolean;
+    removeAfterAdd: boolean;
+  };
+};
+
+const initialState: CheckoutConfig = {
+  stockAlert: {
+    enabled: true,
+    lowStockThreshold: 9,
+    showExactQuantity: true,
+    allowRemove: true,
+    lowStockMessage: "Only {{ Qty }} left in stock. Hurry!!",
+  },
+  upsell: {
+    enabled: true,
+    title: "You might also like",
+    maxProducts: 6,
+    source: "complementary",
+    fallbackToRelated: true,
+    manualProducts: [],
+    hideUnavailable: true,
+    removeAfterAdd: true,
+  },
 };
 
 const INITIAL_ALERT: InventoryAlert = {
@@ -32,7 +73,7 @@ export default () => {
 };
 
 function Index() {
-  const checkoutConfigRef = useRef<Record<string, unknown> | null>(null);
+  const checkoutConfigRef = useRef<CheckoutConfig>(initialState);
 
   const { target, applyCartLinesChange, storage, appMetafields } = shopify;
 
@@ -42,29 +83,44 @@ function Index() {
   const [inventoryAlert, setInventoryAlert] =
     useState<InventoryAlert>(INITIAL_ALERT);
 
-useEffect(() => {
-  const updateConfig = () => {
-    const entry = appMetafields.value.find(
-      ({ target, metafield }) =>
-        target.type === "shop" &&
-        metafield.key === "checkout_config",
-    );
+  // Subscribe to Shopify app metafields
+  useEffect(() => {
+    const updateConfig = () => {
+      const entry = appMetafields.value.find(
+        ({ target, metafield }) =>
+          target.type === "shop" && metafield.key === "checkout_config",
+      );
 
-    try {
-      checkoutConfigRef.current = entry
-        ? JSON.parse(String(entry.metafield.value))
-        : null;
-    } catch {
-      checkoutConfigRef.current = null;
-    }
-  };
+      try {
+        const savedConfig = entry
+          ? JSON.parse(String(entry.metafield.value))
+          : {};
 
-  const unsubscribe = appMetafields.subscribe(updateConfig);
-  updateConfig();
+        checkoutConfigRef.current = {
+          ...initialState,
+          ...savedConfig,
+          stockAlert: {
+            ...initialState.stockAlert,
+            ...savedConfig.stockAlert,
+          },
+          upsell: {
+            ...initialState.upsell,
+            ...savedConfig.upsell,
+          },
+        };
+      } catch (error) {
+        console.error("Checkout config parsing failed:", error);
+        checkoutConfigRef.current = initialState;
+      }
+    };
 
-  return unsubscribe;
-}, [appMetafields]);
-  // Poll stock for this variant
+    const unsubscribe = appMetafields.subscribe(updateConfig);
+    updateConfig();
+
+    return unsubscribe;
+  }, [appMetafields]);
+
+  // Poll inventory
   useEffect(() => {
     let active = true;
     let timeoutId: ReturnType<typeof setTimeout>;
@@ -73,6 +129,7 @@ useEffect(() => {
     const checkInventory = async () => {
       try {
         const token = await shopify.sessionToken.get();
+
         const response = await fetch(
           `${STOCK_API_URL}?variantId=${encodeURIComponent(variantId)}`,
           {
@@ -92,11 +149,12 @@ useEffect(() => {
         const data: InventoryAlert = await response.json();
 
         if (active) {
-          // Keep the same reference if nothing changed -> no re-render
           setInventoryAlert((prev) => (isSameAlert(prev, data) ? prev : data));
         }
       } catch (error) {
-        if (active) console.error("Inventory polling error:", error);
+        if (active) {
+          console.error("Inventory polling error:", error);
+        }
       } finally {
         if (active) {
           timeoutId = setTimeout(checkInventory, POLL_INTERVAL_MS);
@@ -113,13 +171,14 @@ useEffect(() => {
     };
   }, [variantId]);
 
-  // Keep the shared "zeroProducts" list in sync (used by UpsellSlider)
+  // Sync zero inventory products with storage
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
       try {
         const current = (await storage.read<string[]>(ZERO_PRODUCTS_KEY)) ?? [];
+
         if (cancelled) return;
 
         const exists = current.includes(productId);
@@ -142,7 +201,11 @@ useEffect(() => {
     };
   }, [inventoryAlert.isZeroInventory, productId]);
 
+  const stockConfig = checkoutConfigRef.current.stockAlert;
+
   const handleRemove = async () => {
+    if (!stockConfig.allowRemove) return;
+
     try {
       await applyCartLinesChange({
         id: target.value.id,
@@ -153,10 +216,18 @@ useEffect(() => {
       console.error("Remove line failed:", error);
     }
   };
-console.log(checkoutConfigRef)
+
+  const lowStockMessage = stockConfig.lowStockMessage.replace(
+    /\{\{\s*qty\s*\}\}/gi,
+    stockConfig.showExactQuantity ? String(inventoryAlert.inventoryQty) : "",
+  );
+
+  const showStockAlert = stockConfig.enabled;
+  console.log(stockConfig)
+
   return (
     <>
-      {inventoryAlert.isZeroInventory && (
+      {showStockAlert && inventoryAlert.isZeroInventory && (
         <s-stack
           direction="inline"
           gap="large"
@@ -167,19 +238,25 @@ console.log(checkoutConfigRef)
           <s-stack alignItems="center">
             <s-text tone="critical">Item Out of Stock</s-text>
           </s-stack>
-          <s-press-button pressed onClick={handleRemove}>
-            Remove
-          </s-press-button>
+
+          {stockConfig.allowRemove && (
+            <s-press-button pressed onClick={handleRemove}>
+              Remove
+            </s-press-button>
+          )}
         </s-stack>
       )}
-      {inventoryAlert.isLowInventory && (
-        <s-stack>
-          <s-text tone="warning" type="small">
-            {" "}
-            Only {inventoryAlert.inventoryQty} left in stock
-          </s-text>
-        </s-stack>
-      )}
+
+      {showStockAlert &&
+        !inventoryAlert.isZeroInventory &&
+        inventoryAlert.inventoryQty <= stockConfig.lowStockThreshold &&
+        inventoryAlert.isLowInventory && (
+          <s-stack>
+            <s-text tone="warning" type="small">
+              {lowStockMessage}
+            </s-text>
+          </s-stack>
+        )}
     </>
   );
 }
