@@ -4,16 +4,13 @@ interface CheckoutPreviewPropsType {
   stockAlert: StockAlertType;
 }
 
-const getLowStockMessage = (
-  message = "Only {{qty}} left in stock",
-  quantity = 5,
-) =>
-  message.replace(/\{\{\s*(?:qty|quantity)\s*\}\}/gi, String(quantity)) ||
-  "Only 5 left in stock";
-
 export default function CheckoutPreview({
   stockAlert,
 }: CheckoutPreviewPropsType) {
+    const lowStockMessage = stockAlert.lowStockMessage.replace(
+    /\{\{\s*qty\s*\}\}/gi,
+    stockAlert.showExactQuantity ? String(5) : "",
+  );
   return (
     <div className="mx-auto w-full rounded-xl bg-[#e7e2d4] p-3 font-[raleway] text-[#111111] sm:p-6">
       <h2 className="w-max text-xs font-semibold">
@@ -34,7 +31,7 @@ export default function CheckoutPreview({
               <s-stack>
                 <s-heading>Canvas tote bag</s-heading>
                 <p className="text-[#8c6709]">
-                  {getLowStockMessage(stockAlert.lowStockMessage)}
+                  {lowStockMessage}
                 </p>
               </s-stack>
               <s-text>$32.00</s-text>
