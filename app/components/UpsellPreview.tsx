@@ -1,4 +1,8 @@
-import type { SmartUpsellType } from "app/routes/app._index";
+import {
+  fallbackImage,
+  UpsellPreviewProduct,
+  type SmartUpsellType,
+} from "app/routes/app._index";
 
 const fallbackProducts = [
   {
@@ -17,24 +21,29 @@ const fallbackProducts = [
 
 interface UpsellPreviewProps {
   smartUpsell: SmartUpsellType;
+  previewProducts: UpsellPreviewProduct[];
 }
 
-export default function UpsellPreview({ smartUpsell }: UpsellPreviewProps) {
+export default function UpsellPreview({
+  smartUpsell,
+  previewProducts,
+}: UpsellPreviewProps) {
   const title = smartUpsell.title || "You might also like";
   const manualProducts = smartUpsell.manualProducts;
   const maxProducts = smartUpsell.maxProducts;
-
-  const previewProducts = manualProducts.length
-    ? manualProducts.slice(0, maxProducts)
+  const availableProducts = previewProducts.length
+    ? previewProducts
     : fallbackProducts;
 
-  const fallbackImage =
-    "https://cdn.shopify.com/shopifycloud/shopify/assets/no-image-2048-5e88c1b20e087fb7bbe9a3771824e743c244f437e4f8ba93bbf7b11b53f7824c_280x.gif";
+  const displayProducts = manualProducts.length
+    ? manualProducts.slice(0, maxProducts)
+    : availableProducts;
+
   return (
     <div className="mx-auto my-4 w-full rounded-xl bg-[#12161c] p-3 text-white sm:p-6">
       <h3 className="text-base font-bold text-white">{title}</h3>
       <ul className="mt-4 flex flex-col gap-4">
-        {previewProducts.map((product, index) => (
+        {displayProducts.map((product, index) => (
           <li
             key={
               "variantId" in product
@@ -59,7 +68,6 @@ export default function UpsellPreview({ smartUpsell }: UpsellPreviewProps) {
                   </h4>
                   <h6 className="text-[#808080]">{product.variantTitle}</h6>
                   <h6 className="text-[#808080]">{product.price}</h6>
-
                 </div>
                 <button
                   type="button"

@@ -1,5 +1,10 @@
 import { authenticate } from "app/shopify.server";
-import { ActionFunctionArgs, LoaderFunctionArgs, useFetcher, useLoaderData } from "react-router";
+import {
+  ActionFunctionArgs,
+  LoaderFunctionArgs,
+  useFetcher,
+  useLoaderData,
+} from "react-router";
 import "../app.css";
 import Banner from "../components/Banner";
 import StockAlerts from "../components/StockAlerts";
@@ -9,8 +14,10 @@ import CheckoutPreview from "../components/CheckoutPreview";
 import UpsellPreview from "../components/UpsellPreview";
 import { useEffect, useState } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
-import { LOCATIONFETCH, SETCONFIGMETAFIELD } from "app/graphql/Inventory_queries";
-
+import {
+  LOCATIONFETCH,
+  SETCONFIGMETAFIELD,
+} from "app/graphql/Inventory_queries";
 
 export type StockAlertType = {
   enabled: boolean;
@@ -45,6 +52,48 @@ export type CheckoutConfigType = {
   upsell: SmartUpsellType;
 };
 
+type ShopifyProduct = {
+  id: string;
+  title: string;
+  featuredMedia?: {
+    preview?: {
+      image?: {
+        url: string;
+        altText?: string | null;
+      } | null;
+    } | null;
+  } | null;
+  priceRangeV2: {
+    minVariantPrice: {
+      amount: string;
+    };
+  };
+};
+
+export type ShopifyProductUpsell = ShopifyProduct & {
+  variants: {
+    nodes: {
+      id: string;
+      price: string;
+      title: string;
+    }[];
+  };
+};
+
+export type PreviewProduct = {
+  id: string;
+  title: string;
+  image: string;
+  price: string;
+  status: "low-stock" | "out-of-stock";
+};
+
+export type UpsellPreviewProduct = {
+  productTitle: string;
+  image: string;
+  variantTitle: string;
+  price: string;
+};
 
 const defaultConfig: CheckoutConfigType = {
   stockAlert: {
@@ -66,6 +115,9 @@ const defaultConfig: CheckoutConfigType = {
   },
 };
 
+export const fallbackImage =
+  "https://cdn.shopify.com/shopifycloud/shopify/assets/no-image-2048-5e88c1b20e087fb7bbe9a3771824e743c244f437e4f8ba93bbf7b11b53f7824c_280x.gif";
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const resp = await admin.graphql(LOCATIONFETCH);
@@ -73,38 +125,52 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const locations =
     result?.data?.deliveryProfiles?.nodes?.[0]?.profileLocationGroups?.[0]
       ?.locationGroup?.locations?.nodes ?? [];
-  const currencyCode = result?.data?.shop?.currencyCode ?? 'USD';
+  const currencyCode = result?.data?.shop?.currencyCode ?? "USD";
   const shopId = result?.data?.shop?.id ?? null;
   const shopName = result?.data?.shop?.name ?? null;
-  const initialState = result?.data?.shop?.metafield?.jsonValue ?? defaultConfig;
+  const initialState =
+    result?.data?.shop?.metafield?.jsonValue ?? defaultConfig;
+  const products = result?.data?.products.nodes ?? [];
+  const checkoutPreviewProducts = products.slice(0, 2);
+  const upsellPreviewProducts = products.slice(2, 5);
   return {
     locations,
     currencyCode,
     shopId,
     shopName,
-    initialState
+    initialState,
+    checkoutPreviewProducts,
+    upsellPreviewProducts,
+    products: result,
   };
 };
 
-export const action = async ({request}: ActionFunctionArgs) => {
-  const {admin} = await authenticate.admin(request)
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const { admin } = await authenticate.admin(request);
   const formData = await request.formData();
-  const shopId = formData?.get('__shopId');
-  const payload = formData?.get('payload');
+  const shopId = formData?.get("__shopId");
+  const payload = formData?.get("payload");
 
   const resp = await admin.graphql(SETCONFIGMETAFIELD, {
     variables: {
       ownerId: shopId,
       value: payload as string,
-    }
+    },
   });
   const result = await resp.json();
-  console.log(result.data)
-}
-
+};
 
 export default function Index() {
-  const { locations, currencyCode, shopId, initialState } = useLoaderData<typeof loader>();
+  const {
+    locations,
+    currencyCode,
+    shopId,
+    initialState,
+    upsellPreviewProducts,
+    checkoutPreviewProducts,
+    products,
+  } = useLoaderData<typeof loader>();
+  console.log(upsellPreviewProducts, checkoutPreviewProducts, products);
   const shopifyBridge = useAppBridge();
   const fetcher = useFetcher();
   const [checkoutConfig, setCheckoutConfig] =
@@ -129,6 +195,33 @@ export default function Index() {
       upsell: update(previous.upsell),
     }));
   };
+
+  const formattedCheckoutProducts = (
+    products: ShopifyProduct[],
+  ): PreviewProduct[] =>
+    products.map((product, index) => ({
+      id: product.id,
+      title: product.title,
+      image: product.featuredMedia?.preview?.image?.url ?? fallbackImage,
+      price: `$${Number(product.priceRangeV2.minVariantPrice.amount).toFixed(
+        2,
+      )}`,
+      status: index === 0 ? "low-stock" : "out-of-stock",
+    }));
+
+  const formattedUpsellProducts = (
+    products: ShopifyProductUpsell[],
+  ): UpsellPreviewProduct[] =>
+    products.map((product) => {
+      const variant = product.variants.nodes[0];
+
+      return {
+        productTitle: product.title,
+        image: product.featuredMedia?.preview?.image?.url ?? "",
+        variantTitle: variant?.title ?? "Default Title",
+        price: `$${Number(variant?.price ?? 0).toFixed(2)}`,
+      };
+    });
 
   useEffect(() => {
     const hasChanges =
@@ -157,7 +250,10 @@ export default function Index() {
     shopifyBridge.loading(true);
     setLoading(true);
     try {
-      await fetcher.submit({__shopId: shopId, payload: JSON.stringify(checkoutConfig)}, {method: 'POST'})
+      await fetcher.submit(
+        { __shopId: shopId, payload: JSON.stringify(checkoutConfig) },
+        { method: "POST" },
+      );
       await shopifyBridge.saveBar.hide("save-config");
       setSavedConfig(checkoutConfig);
     } catch (err) {
@@ -187,15 +283,23 @@ export default function Index() {
             <SmartUpsell
               smartUpsell={checkoutConfig.upsell}
               updateSmartUpsell={updateUpsell}
-              currencyCode = {currencyCode}
+              currencyCode={currencyCode}
             />
             <RecentActivity />
           </s-stack>
         </div>
         <div className="min-w-0 self-start sticky top-4">
           <s-section>
-            <CheckoutPreview stockAlert={checkoutConfig.stockAlert} />
-            <UpsellPreview smartUpsell={checkoutConfig.upsell} />
+            <CheckoutPreview
+              stockAlert={checkoutConfig.stockAlert}
+              previewProducts={formattedCheckoutProducts(
+                checkoutPreviewProducts,
+              )}
+            />
+            <UpsellPreview
+              smartUpsell={checkoutConfig.upsell}
+              previewProducts={formattedUpsellProducts(upsellPreviewProducts)}
+            />
           </s-section>
         </div>
       </section>

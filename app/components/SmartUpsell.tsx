@@ -41,7 +41,6 @@ export default function SmartUpsell({
   currencyCode
 }: SmartUpsellProps) {
   const shopify = useAppBridge();
-  console.log(shopify)
 
   const dragItem = useRef<number | null>(null);
   const dragOverItem = useRef<number | null>(null);
@@ -83,7 +82,6 @@ export default function SmartUpsell({
       });
 
       if (!selectedProducts?.length) return;
-console.log("Selected products:", selectedProducts);
       const parsedProducts: ManualUpsellProductType[] =
         selectedProducts.flatMap((product) =>
           (product.variants ?? []).map((variant) => {

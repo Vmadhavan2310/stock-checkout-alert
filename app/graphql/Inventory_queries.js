@@ -48,6 +48,32 @@ export const LOCATIONFETCH = `
                 jsonValue
             }
         }
+        products(first: 5 ) {
+            nodes {
+                id
+                title
+                priceRangeV2 {
+                    minVariantPrice {
+                        amount
+                    }
+                }
+                featuredMedia {
+                    preview {
+                        image {
+                            url(transform: {maxWidth: 400})
+                            altText
+                        }
+                    }
+                }
+                variants(first: 1) {
+                    nodes {
+                        id
+                        price
+                        title
+                    }
+                }
+            }
+        }    
     }
 `;
 
