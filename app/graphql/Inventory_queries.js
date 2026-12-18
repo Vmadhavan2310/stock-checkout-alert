@@ -39,7 +39,37 @@ export const LOCATIONFETCH = `
             }
         }
         shop {
+            id
+            name
             currencyCode
+            metafield(namespace: "$app", key: "checkout_config") {
+                namespace
+                key
+                jsonValue
+            }
+        }
+    }
+`;
+
+export const SETCONFIGMETAFIELD = `
+    mutation SaveCheckoutConfig($ownerId: ID!, $value: String!) {
+        metafieldsSet(
+            metafields: [{
+                ownerId: $ownerId
+                key: "checkout_config"
+                type: "json"
+                value: $value
+            }]
+        ) {
+            metafields {
+                id
+                jsonValue
+            }
+            userErrors {
+                field
+                message
+                code
+            }
         }
     }
 `;

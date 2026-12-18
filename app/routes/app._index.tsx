@@ -1,5 +1,5 @@
 import { authenticate } from "app/shopify.server";
-import { LoaderFunctionArgs, useLoaderData } from "react-router";
+import { ActionFunctionArgs, LoaderFunctionArgs, useFetcher, useLoaderData } from "react-router";
 import "../app.css";
 import Banner from "../components/Banner";
 import StockAlerts from "../components/StockAlerts";
@@ -9,22 +9,8 @@ import CheckoutPreview from "../components/CheckoutPreview";
 import UpsellPreview from "../components/UpsellPreview";
 import { useEffect, useState } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
-import { LOCATIONFETCH } from "app/graphql/Inventory_queries";
+import { LOCATIONFETCH, SETCONFIGMETAFIELD } from "app/graphql/Inventory_queries";
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin } = await authenticate.admin(request);
-  const resp = await admin.graphql(LOCATIONFETCH);
-  const result = await resp.json();
-  const locations =
-    result?.data?.deliveryProfiles?.nodes?.[0]?.profileLocationGroups?.[0]
-      ?.locationGroup?.locations?.nodes ?? [];
-  const currencyCode = result?.data?.shop?.currencyCode ?? 'USD'
-
-  return {
-    locations,
-    currencyCode
-  };
-};
 
 export type StockAlertType = {
   enabled: boolean;
@@ -55,13 +41,12 @@ export type ManualUpsellProductType = {
   price: number | string;
 };
 export type CheckoutConfigType = {
-  updatedAt: string;
   stockAlert: StockAlertType;
   upsell: SmartUpsellType;
 };
 
-const initialState: CheckoutConfigType = {
-  updatedAt: "",
+
+const defaultConfig: CheckoutConfigType = {
   stockAlert: {
     enabled: true,
     lowStockThreshold: 5,
@@ -81,9 +66,47 @@ const initialState: CheckoutConfigType = {
   },
 };
 
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const { admin } = await authenticate.admin(request);
+  const resp = await admin.graphql(LOCATIONFETCH);
+  const result = await resp.json();
+  const locations =
+    result?.data?.deliveryProfiles?.nodes?.[0]?.profileLocationGroups?.[0]
+      ?.locationGroup?.locations?.nodes ?? [];
+  const currencyCode = result?.data?.shop?.currencyCode ?? 'USD';
+  const shopId = result?.data?.shop?.id ?? null;
+  const shopName = result?.data?.shop?.name ?? null;
+  const initialState = result?.data?.shop?.metafield?.jsonValue ?? defaultConfig;
+  return {
+    locations,
+    currencyCode,
+    shopId,
+    shopName,
+    initialState
+  };
+};
+
+export const action = async ({request}: ActionFunctionArgs) => {
+  const {admin} = await authenticate.admin(request)
+  const formData = await request.formData();
+  const shopId = formData?.get('__shopId');
+  const payload = formData?.get('payload');
+
+  const resp = await admin.graphql(SETCONFIGMETAFIELD, {
+    variables: {
+      ownerId: shopId,
+      value: payload as string,
+    }
+  });
+  const result = await resp.json();
+  console.log(result.data)
+}
+
+
 export default function Index() {
-  const { locations, currencyCode } = useLoaderData<typeof loader>();
+  const { locations, currencyCode, shopId, initialState } = useLoaderData<typeof loader>();
   const shopifyBridge = useAppBridge();
+  const fetcher = useFetcher();
   const [checkoutConfig, setCheckoutConfig] =
     useState<CheckoutConfigType>(initialState);
   const [savedConfig, setSavedConfig] =
@@ -134,7 +157,7 @@ export default function Index() {
     shopifyBridge.loading(true);
     setLoading(true);
     try {
-      await new Promise((res) => setTimeout(() => res(""), 2000));
+      await fetcher.submit({__shopId: shopId, payload: JSON.stringify(checkoutConfig)}, {method: 'POST'})
       await shopifyBridge.saveBar.hide("save-config");
       setSavedConfig(checkoutConfig);
     } catch (err) {
@@ -150,8 +173,6 @@ export default function Index() {
     shopifyBridge.saveBar.hide("save-config");
   };
 
-  console.log("checkoutConfig", checkoutConfig);
-  console.log(currencyCode)
   return (
     <s-page inlineSize="large">
       <Banner />
