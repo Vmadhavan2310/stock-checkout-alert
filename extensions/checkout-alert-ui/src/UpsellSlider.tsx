@@ -45,25 +45,27 @@ const initialState: UpsellConfig = {
   manualProducts: [],
   hideUnavailable: true,
   removeAfterAdd: true,
-  layout: "column",
+  layout: "grid",
 };
 
-// One place that describes each layout (replaces the duplicated JSX branches)
 const LAYOUTS = {
   grid: {
     visibleCount: 4,
+    paged: true,
     columns: "1fr 1fr",
     rows: "1fr 1fr",
     Card: GridProductUpsell,
   },
   row: {
     visibleCount: 2,
+    paged: false,
     columns: "repeat(2, minmax(300px, 1fr))",
     rows: "1fr",
     Card: RowProductUpsell,
   },
   column: {
     visibleCount: 2,
+    paged: true,
     columns: "1fr",
     rows: "auto",
     Card: RowProductUpsell,
@@ -97,13 +99,10 @@ export default function extension() {
 
 function UpsellSlider() {
   const { query, applyCartLinesChange, appMetafields } = shopify;
-
-  // Config lives in state, so changes actually re-render the UI.
-  // Comparing the raw string means re-parsing only happens on a real change.
   const [rawConfig, setRawConfig] = useState(getRawConfig);
   const config = useMemo(() => parseConfig(rawConfig), [rawConfig]);
 
-  // Async polling reads the latest config without restarting
+  // Async work reads the latest config without restarting effects
   const configRef = useRef(config);
   configRef.current = config;
 
@@ -117,17 +116,19 @@ function UpsellSlider() {
   );
 
   const total = products.length;
-  const canSlide = total > 1;
-  // Derived index: stays valid after products are removed (no setState inside setState)
-  const activeIndex = total ? currentIndex % total : 0;
+  const { visibleCount, paged, columns, rows, Card } = LAYOUTS[config.layout];
+  const stepCount = paged ? Math.ceil(total / visibleCount) : total;
+  const activeStep = stepCount ? currentIndex % stepCount : 0;
+  const canSlide = stepCount > 1;
 
   const handleNext = useCallback(
-    () => setCurrentIndex((prev) => prev + 1),
-    [],
+    () => setCurrentIndex((activeStep + 1) % stepCount),
+    [activeStep, stepCount],
   );
+
   const handlePrev = useCallback(
-    () => setCurrentIndex((prev) => prev - 1 + total),
-    [total],
+    () => setCurrentIndex((activeStep - 1 + stepCount) % stepCount),
+    [activeStep, stepCount],
   );
 
   const handleATC = useCallback(
@@ -159,7 +160,6 @@ function UpsellSlider() {
     [applyCartLinesChange],
   );
 
-  // Poll storage until recommendations load. Skipped while the upsell is disabled.
   useEffect(() => {
     if (!config.enabled) return;
 
@@ -206,16 +206,16 @@ function UpsellSlider() {
     };
   }, [config.enabled, query]);
 
-  const { visibleCount, columns, rows, Card } = LAYOUTS[config.layout];
-
-  const visible = useMemo(
-    () =>
-      Array.from(
-        { length: Math.min(total, visibleCount) },
-        (_, i) => products[(activeIndex + i) % total],
-      ),
-    [products, total, activeIndex, visibleCount],
-  );
+  const visible = useMemo(() => {
+    if (paged) {
+      const start = activeStep * visibleCount;
+      return products.slice(start, start + visibleCount);
+    }
+    return Array.from(
+      { length: Math.min(total, visibleCount) },
+      (_, i) => products[(activeStep + i) % total],
+    );
+  }, [products, total, activeStep, visibleCount, paged]);
 
   if (!config.enabled || !total) return null;
 
@@ -229,12 +229,21 @@ function UpsellSlider() {
         <s-heading>{config.title}</s-heading>
 
         {canSlide && (
-          <s-stack direction="inline" justifyContent="end" gap="base">
+          <s-stack
+            direction="inline"
+            justifyContent="end"
+            alignItems="center"
+          >
             <s-clickable onClick={handlePrev}>
               <s-box inlineSize="24px">
                 <s-icon type="chevron-left" />
               </s-box>
             </s-clickable>
+
+            <s-text color="subdued">
+              {activeStep + 1}/{stepCount}
+            </s-text>
+
             <s-clickable onClick={handleNext}>
               <s-box inlineSize="24px">
                 <s-icon type="chevron-right" />
@@ -244,10 +253,10 @@ function UpsellSlider() {
         )}
       </s-stack>
 
-      {visible.length === 1 ? (
+      {total === 1 ? (
         <SingleProductUpsell
-          product={visible[0]}
-          loading={loadingVariantId === getVariantId(visible[0])}
+          product={products[0]}
+          loading={loadingVariantId === getVariantId(products[0])}
           onAdd={handleATC}
         />
       ) : (
