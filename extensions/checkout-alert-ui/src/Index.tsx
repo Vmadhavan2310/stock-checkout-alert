@@ -50,7 +50,7 @@ const isSameAlert = (a: InventoryAlert, b: InventoryAlert) =>
 
 export default () => {
   render(<Index />, document.body);
-}
+};
 
 function Index() {
   const checkoutConfigRef = useRef<CheckoutConfig>(initialState);
@@ -59,6 +59,7 @@ function Index() {
 
   const variantId = target.value.merchandise.id;
   const productId = target.value.merchandise.product.id;
+  const productTitle = target.value.merchandise.title;
 
   const [inventoryAlert, setInventoryAlert] =
     useState<InventoryAlert>(INITIAL_ALERT);
@@ -199,7 +200,7 @@ function Index() {
   );
 
   const showStockAlert = stockConfig.enabled;
-  console.log(stockConfig)
+  console.log(stockConfig);
 
   return (
     <>
@@ -216,9 +217,21 @@ function Index() {
           </s-stack>
 
           {stockConfig.allowRemove && (
-            <s-press-button pressed onClick={handleRemove}>
-              Remove
-            </s-press-button>
+            <s-stack
+              direction="inline"
+              gap="small-300"
+              alignItems="center"
+              paddingBlockStart="small"
+            >
+              <s-badge tone="critical">Out of stock</s-badge>
+              <s-button
+                variant="secondary"
+                accessibilityLabel={`Remove ${productTitle} from cart`}
+                onClick={handleRemove}
+              >
+                Remove
+              </s-button>
+            </s-stack>
           )}
         </s-stack>
       )}
@@ -227,11 +240,14 @@ function Index() {
         !inventoryAlert.isZeroInventory &&
         inventoryAlert.inventoryQty <= stockConfig.lowStockThreshold &&
         inventoryAlert.isLowInventory && (
-          <s-stack>
-            <s-text tone="warning" type="small">
-              {lowStockMessage}
-            </s-text>
-          </s-stack>
+          <s-box background="transparent" borderRadius="base" paddingBlockStart="small-500">
+            <s-stack direction="inline" gap="small-300" alignItems="center">
+              <s-icon type="alert-triangle" tone="warning" />
+              <s-text type="small" tone="warning">
+                {lowStockMessage}
+              </s-text>
+            </s-stack>
+          </s-box>
         )}
     </>
   );
