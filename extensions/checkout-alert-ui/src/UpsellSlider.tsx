@@ -1,6 +1,12 @@
 import "@shopify/ui-extensions/preact";
 import { render } from "preact";
-import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "preact/hooks";
 import {
   fetchProductRecommendations,
   type RecommendedProduct,
@@ -45,7 +51,7 @@ const initialState: UpsellConfig = {
   manualProducts: [],
   hideUnavailable: true,
   removeAfterAdd: true,
-  layout: "grid",
+  layout: "row",
 };
 
 const LAYOUTS = {
@@ -184,7 +190,13 @@ function UpsellSlider() {
         const recommended = await fetchProductRecommendations(
           query,
           zeroProductsList,
-          { source, fallbackToRelated, manualProducts, hideUnavailable, maxProducts },
+          {
+            source,
+            fallbackToRelated,
+            manualProducts,
+            hideUnavailable,
+            maxProducts,
+          },
         );
 
         if (!stopped && recommended.length) {
@@ -218,7 +230,6 @@ function UpsellSlider() {
   }, [products, total, activeStep, visibleCount, paged]);
 
   if (!config.enabled || !total) return null;
-
   return (
     <s-stack gap="base" paddingBlock="large">
       <s-stack
@@ -229,11 +240,7 @@ function UpsellSlider() {
         <s-heading>{config.title}</s-heading>
 
         {canSlide && (
-          <s-stack
-            direction="inline"
-            justifyContent="end"
-            alignItems="center"
-          >
+          <s-stack direction="inline" justifyContent="end" alignItems="center">
             <s-clickable onClick={handlePrev}>
               <s-box inlineSize="24px">
                 <s-icon type="chevron-left" />
@@ -278,6 +285,26 @@ function UpsellSlider() {
           </s-grid>
         </s-scroll-box>
       )}
+              {canSlide && (
+          <s-stack direction="inline" justifyContent="center" alignItems="center">
+            <s-clickable onClick={handlePrev}>
+              <s-box inlineSize="24px">
+                <s-icon type="chevron-left" />
+              </s-box>
+            </s-clickable>
+
+            <s-text color="subdued">
+              {activeStep + 1}/{stepCount}
+            </s-text>
+
+            <s-clickable onClick={handleNext}>
+              <s-box inlineSize="24px">
+                <s-icon type="chevron-right" />
+              </s-box>
+            </s-clickable>
+          </s-stack>
+        )}
     </s-stack>
+    
   );
 }

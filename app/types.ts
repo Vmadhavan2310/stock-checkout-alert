@@ -26,6 +26,7 @@ export type SmartUpsellType = {
   manualProducts: ManualUpsellProductType[];
   hideUnavailable: boolean;
   removeAfterAdd: boolean;
+  layout: "grid" | "column" | "row";
 };
 
 export type CheckoutConfigType = {
@@ -111,6 +112,14 @@ export type SmartUpsellProps = {
     update: (previous: SmartUpsellType) => SmartUpsellType,
   ) => void;
   currencyCode: string;
+};
+export type UpsellLayout = "grid" | "column" | "row";
+
+export type LayoutPickerPropTypes = {
+  value: UpsellLayout;
+  updateSmartUpsell: (
+    update: (previous: SmartUpsellType) => SmartUpsellType
+  ) => void;
 };
 
 export type CheckoutPreviewProps = {

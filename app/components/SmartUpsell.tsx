@@ -7,6 +7,7 @@ import type {
   SmartUpsellType,
 } from "app/types";
 import { ProductListItem } from "./ProductListItem";
+import { LayoutPicker } from "app/routes/LayoutPicker";
 
 const options = [
   {
@@ -31,7 +32,7 @@ const options = [
 export default function SmartUpsell({
   smartUpsell,
   updateSmartUpsell,
-  currencyCode
+  currencyCode,
 }: SmartUpsellProps) {
   const shopify = useAppBridge();
 
@@ -50,12 +51,16 @@ export default function SmartUpsell({
     }));
   };
 
-  function formatCurrency(amount: number, currencyCode: string, locale = "en-US") {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: currencyCode,
-  }).format(amount);
-}
+  function formatCurrency(
+    amount: number,
+    currencyCode: string,
+    locale = "en-US",
+  ) {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: currencyCode,
+    }).format(amount);
+  }
 
   const handleManualProducts = async () => {
     try {
@@ -289,6 +294,10 @@ export default function SmartUpsell({
           </div>
         </>
       )}
+      <div className="mt-6 mb-2">
+        <s-divider color="strong" />
+      </div>
+      <LayoutPicker value={smartUpsell.layout} updateSmartUpsell={updateSmartUpsell} />
       <div className="mt-6 mb-2">
         <s-divider color="strong" />
       </div>

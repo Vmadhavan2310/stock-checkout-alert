@@ -32,8 +32,8 @@ export default function CheckoutPreview({
                   {product.status === "low-stock" ? (
                     <p className="text-[#8c6709]">{lowStockMessage}</p>
                   ) : (
-                    <s-stack direction="inline" gap="base" alignItems="center">
-                      <p className="text-red-600">Item out of stock</p>
+                    <s-stack direction="inline" gap="small" alignItems="center">
+                      <s-badge tone="critical">Out of stock</s-badge>
 
                       {stockAlert.allowRemove && (
                         <span
