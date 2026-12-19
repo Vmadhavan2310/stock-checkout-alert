@@ -13,7 +13,7 @@ import {
 import { InventoryLevelPayload } from "app/types";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { payload, admin } = await authenticate.webhook(request);
+  const { payload, admin, shop } = await authenticate.webhook(request);
   const { inventory_item_id, location_id, updated_at, available } =
     payload as InventoryLevelPayload;
 
@@ -43,7 +43,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   const stockAlertData = {
     shopId: fetchedData?.shop?.id,
-    shopName: fetchedData?.shop?.name,
+    shopName: shop,
     variantId: fetchedData?.inventoryItem?.variant?.id,
     productId: fetchedData?.inventoryItem?.variant?.product?.id,
     inventoryItemId,
