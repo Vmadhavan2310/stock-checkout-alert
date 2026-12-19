@@ -1,23 +1,3 @@
-
-export const FETCHVARIANT = `
-    query fetchVariantDetails($inventory_item_id: ID!, $location_id: ID!) {
-        inventoryItem(id: $inventory_item_id) {
-            variant {
-                id
-                title
-            product {
-                id
-                title
-                }
-            }
-        }
-        location(id: $location_id) {
-            id
-            name
-        }
-    }
-`;
-
 export const LOCATIONFETCH = `
     query ShippingLocations {
         deliveryProfiles(first: 50) {
@@ -95,6 +75,68 @@ export const SETCONFIGMETAFIELD = `
                 field
                 message
                 code
+            }
+        }
+    }
+`;
+
+
+export const GETSHOPLOCATIONANDVARIANTDETAILS = `
+    query getShopLocationAndVariantDetails($inventory_item_id: ID!, $location_id: ID!) {
+        shop {
+            id
+            name
+            currencyCode
+            metafield(namespace: "$app", key: "checkout_config") {
+                namespace
+                key
+                jsonValue
+            }
+        }
+        location(id: $location_id) {
+            id
+            name
+        }
+        inventoryItem(id: $inventory_item_id) {
+            variant {
+                id
+                title
+                inventoryPolicy
+                product {
+                    id
+                    title
+                }
+                deliveryProfile {
+                    id
+                    name
+                    profileLocationGroups {
+                        locationGroup {
+                            locations(first: 100) {
+                                nodes {
+                                    id
+                                    name
+                                    isActive
+                                    fulfillsOnlineOrders
+                                }
+                            }
+                        }
+                    }
+                }
+                inventoryItem {
+                    id
+                    tracked
+                    inventoryLevels(first: 100) {
+                        nodes {
+                            location {
+                                id
+                            }
+                            quantities(names: ["available"]) {
+                                name
+                                quantity
+                            }
+                        }
+                    }
+                }
             }
         }
     }

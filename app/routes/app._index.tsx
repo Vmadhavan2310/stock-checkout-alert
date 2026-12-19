@@ -83,7 +83,6 @@ export default function Index() {
     checkoutPreviewProducts,
     products,
   } = useLoaderData<typeof loader>();
-  console.log(upsellPreviewProducts, checkoutPreviewProducts, products);
   const shopifyBridge = useAppBridge();
   const fetcher = useFetcher();
   const [checkoutConfig, setCheckoutConfig] =

@@ -142,3 +142,69 @@ export type ActivityType = {
   time: string;
   text: string;
 };
+
+export type InventoryLevelPayload = {
+  inventory_item_id: string;
+  location_id: string;
+  available: number;
+  updated_at: string;
+  admin_graphql_api_id: string;
+};
+
+interface ProfileLocation {
+  id: string;
+  name?: string;
+  isActive: boolean;
+  fulfillsOnlineOrders: boolean;
+}
+
+interface ProfileLocationGroup {
+  locationGroup?: {
+    locations?: {
+      nodes?: ProfileLocation[];
+    };
+  };
+}
+
+export interface ShopData {
+  inventoryItem?: {
+    variant?: {
+      deliveryProfile?: {
+        profileLocationGroups?: ProfileLocationGroup[];
+      };
+    };
+  };
+}
+
+interface InventoryLevel {
+  location: {
+    id: string;
+  };
+  quantities: {
+    name: string;
+    quantity: number;
+  }[];
+}
+
+export interface InventoryData {
+  inventoryItem?: {
+    variant?: {
+      inventoryItem?: {
+        inventoryLevels?: {
+          nodes?: InventoryLevel[];
+        };
+      };
+    };
+  };
+}
+
+export interface StockAlertInput {
+  shopId: string;
+  shopName: string;
+  variantId: string;
+  productId: string;
+  inventoryItemId: string;
+  inventoryQty: number;
+  lowStockThreshold: number;
+  updatedAt: Date;
+}

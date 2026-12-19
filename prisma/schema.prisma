@@ -33,24 +33,26 @@ model Session {
   refreshTokenExpires DateTime?
 }
 
-model zero_stock {
-  variantId      String @id
-  productId      String
-  shop           String
-  locationId     String
-  inventoryItemId String
-  created_at     DateTime
-  updated_at     DateTime
+enum StockAlertStatus {
+  LOW_STOCK
+  ZERO_STOCK
 }
 
-model low_stock {
-  variantId      String @id
-  shop           String
-  inventoryQty   String
-  locationId     String
-  inventoryItemId String
-  created_at     DateTime
-  updated_at     DateTime
+model inventory_stock_alert {
+  id                String           @id @default(cuid())
+  shopId            String
+  shopName          String
+  variantId         String
+  productId         String
+  inventoryItemId   String
+  inventoryQty      Int
+  lowStockThreshold Int
+  status            StockAlertStatus
+  created_at        DateTime         @default(now())
+  updated_at        DateTime         @updatedAt
+
+  @@unique([shopId, variantId])
+  @@index([shopId])
 }
 
  
