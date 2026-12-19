@@ -1,6 +1,6 @@
 import "@shopify/ui-extensions/preact";
 import { render } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   fetchProductRecommendations,
   type RecommendedProduct,
@@ -12,11 +12,7 @@ import { GridProductUpsell } from "./Components/GridProductUpsell";
 const POLL_INTERVAL_MS = 2000;
 const ZERO_PRODUCTS_KEY = "zeroProducts";
 
-const PREV_ICON =
-  "https://ik.imagekit.io/hs4gfzmpd/icons/left-arrow-icon-blue.svg";
-
-const NEXT_ICON =
-  "https://ik.imagekit.io/hs4gfzmpd/icons/right-arrow-button-svgrepo-com_0dUGO9bhy.svg";
+type Layout = "column" | "row" | "grid";
 
 type UpsellConfig = {
   enabled: boolean;
@@ -36,6 +32,8 @@ type UpsellConfig = {
   }[];
   hideUnavailable: boolean;
   removeAfterAdd: boolean;
+  // Not wired to the admin UI yet; static "grid" until the setting exists
+  layout: Layout;
 };
 
 const initialState: UpsellConfig = {
@@ -47,7 +45,51 @@ const initialState: UpsellConfig = {
   manualProducts: [],
   hideUnavailable: true,
   removeAfterAdd: true,
+  layout: "column",
 };
+
+// One place that describes each layout (replaces the duplicated JSX branches)
+const LAYOUTS = {
+  grid: {
+    visibleCount: 4,
+    columns: "1fr 1fr",
+    rows: "1fr 1fr",
+    Card: GridProductUpsell,
+  },
+  row: {
+    visibleCount: 2,
+    columns: "repeat(2, minmax(300px, 1fr))",
+    rows: "1fr",
+    Card: RowProductUpsell,
+  },
+  column: {
+    visibleCount: 2,
+    columns: "1fr",
+    rows: "auto",
+    Card: RowProductUpsell,
+  },
+} as const;
+
+const getVariantId = (product: RecommendedProduct) =>
+  product.variants.edges[0]?.node.id;
+
+function getRawConfig(): string | undefined {
+  const entry = shopify.appMetafields.value.find(
+    ({ target, metafield }) =>
+      target.type === "shop" && metafield.key === "checkout_config",
+  );
+  return entry ? String(entry.metafield.value) : undefined;
+}
+
+function parseConfig(raw?: string): UpsellConfig {
+  if (!raw) return initialState;
+  try {
+    return { ...initialState, ...JSON.parse(raw).upsell };
+  } catch (error) {
+    console.error("Upsell config parsing failed:", error);
+    return initialState;
+  }
+}
 
 export default function extension() {
   render(<UpsellSlider />, document.body);
@@ -56,114 +98,93 @@ export default function extension() {
 function UpsellSlider() {
   const { query, applyCartLinesChange, appMetafields } = shopify;
 
-  const upsellConfigRef = useRef<UpsellConfig>(initialState);
+  // Config lives in state, so changes actually re-render the UI.
+  // Comparing the raw string means re-parsing only happens on a real change.
+  const [rawConfig, setRawConfig] = useState(getRawConfig);
+  const config = useMemo(() => parseConfig(rawConfig), [rawConfig]);
+
+  // Async polling reads the latest config without restarting
+  const configRef = useRef(config);
+  configRef.current = config;
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [products, setProducts] = useState<RecommendedProduct[]>([]);
   const [loadingVariantId, setLoadingVariantId] = useState<string | null>(null);
-  const [layout, setLayout] = useState<"column" | "row" | "grid">("grid");
 
-  // Read upsell configuration from Shopify app metafields
-  useEffect(() => {
-    const updateConfig = () => {
-      const entry = appMetafields.value.find(
-        ({ target, metafield }) =>
-          target.type === "shop" && metafield.key === "checkout_config",
-      );
-
-      try {
-        const savedConfig = entry
-          ? JSON.parse(String(entry.metafield.value))
-          : {};
-
-        upsellConfigRef.current = {
-          ...initialState,
-          ...savedConfig.upsell,
-        };
-      } catch (error) {
-        console.error("Upsell config parsing failed:", error);
-        upsellConfigRef.current = initialState;
-      }
-    };
-
-    const unsubscribe = appMetafields.subscribe(updateConfig);
-
-    updateConfig();
-
-    return unsubscribe;
-  }, [appMetafields]);
-
-  const upsellConfig = upsellConfigRef.current;
+  useEffect(
+    () => appMetafields.subscribe(() => setRawConfig(getRawConfig())),
+    [appMetafields],
+  );
 
   const total = products.length;
   const canSlide = total > 1;
+  // Derived index: stays valid after products are removed (no setState inside setState)
+  const activeIndex = total ? currentIndex % total : 0;
 
-  const handleNext = () => setCurrentIndex((prev) => (prev + 1) % total);
+  const handleNext = useCallback(
+    () => setCurrentIndex((prev) => prev + 1),
+    [],
+  );
+  const handlePrev = useCallback(
+    () => setCurrentIndex((prev) => prev - 1 + total),
+    [total],
+  );
 
-  const handlePrev = () =>
-    setCurrentIndex((prev) => (prev - 1 + total) % total);
+  const handleATC = useCallback(
+    async (variantId: string) => {
+      setLoadingVariantId(variantId);
+      try {
+        const result = await applyCartLinesChange({
+          type: "addCartLine",
+          merchandiseId: variantId,
+          quantity: 1,
+        });
 
-  // Add product to cart
-  const handleATC = async (variantId: string) => {
-    setLoadingVariantId(variantId);
-
-    try {
-      const result = await applyCartLinesChange({
-        type: "addCartLine",
-        merchandiseId: variantId,
-        quantity: 1,
-      });
-
-      if (result.type === "success") {
-        if (upsellConfigRef.current.removeAfterAdd) {
-          setProducts((prev) => {
-            const next = prev.filter(
-              (p) => p.variants.edges[0]?.node.id !== variantId,
-            );
-
-            setCurrentIndex((idx) => (next.length ? idx % next.length : 0));
-
-            return next;
-          });
+        if (result.type !== "success") {
+          console.error("Add to cart failed:", result.message);
+          return;
         }
-      } else {
-        console.error("Add to cart failed:", result.message);
-      }
-    } catch (error) {
-      console.error("Add to cart failed:", error);
-    } finally {
-      setLoadingVariantId(null);
-    }
-  };
 
-  // Poll storage and fetch recommendations
+        if (configRef.current.removeAfterAdd) {
+          setProducts((prev) =>
+            prev.filter((p) => getVariantId(p) !== variantId),
+          );
+        }
+      } catch (error) {
+        console.error("Add to cart failed:", error);
+      } finally {
+        setLoadingVariantId(null);
+      }
+    },
+    [applyCartLinesChange],
+  );
+
+  // Poll storage until recommendations load. Skipped while the upsell is disabled.
   useEffect(() => {
+    if (!config.enabled) return;
+
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
 
-    async function readStorage() {
+    async function load() {
       let loaded = false;
-
       try {
-        const config = upsellConfigRef.current;
-
-        if (!config.enabled) return;
+        const {
+          source,
+          fallbackToRelated,
+          manualProducts,
+          hideUnavailable,
+          maxProducts,
+        } = configRef.current;
 
         const zeroProductsList =
           (await shopify.storage.read<string[]>(ZERO_PRODUCTS_KEY)) ?? [];
-
         if (stopped) return;
 
         const recommended = await fetchProductRecommendations(
           query,
           zeroProductsList,
-          {
-            source: config.source,
-            fallbackToRelated: config.fallbackToRelated,
-            manualProducts: config.manualProducts,
-            hideUnavailable: config.hideUnavailable,
-            maxProducts: config.maxProducts,
-          },
+          { source, fallbackToRelated, manualProducts, hideUnavailable, maxProducts },
         );
 
         if (!stopped && recommended.length) {
@@ -173,29 +194,30 @@ function UpsellSlider() {
       } catch (error) {
         console.error("Upsell recommendations failed:", error);
       } finally {
-        if (!stopped && !loaded) {
-          timer = setTimeout(readStorage, POLL_INTERVAL_MS);
-        }
+        if (!stopped && !loaded) timer = setTimeout(load, POLL_INTERVAL_MS);
       }
     }
 
-    void readStorage();
+    void load();
 
     return () => {
       stopped = true;
       clearTimeout(timer);
     };
-  }, []);
+  }, [config.enabled, query]);
 
-  if (!upsellConfig.enabled || !total) return null;
+  const { visibleCount, columns, rows, Card } = LAYOUTS[config.layout];
 
-  const visible =
-    total > 1
-      ? Array.from(
-          { length: Math.min(total, layout === "grid" ? 4 : 2) },
-          (_, i) => products[(currentIndex + i) % total],
-        )
-      : [products[0]];
+  const visible = useMemo(
+    () =>
+      Array.from(
+        { length: Math.min(total, visibleCount) },
+        (_, i) => products[(activeIndex + i) % total],
+      ),
+    [products, total, activeIndex, visibleCount],
+  );
+
+  if (!config.enabled || !total) return null;
 
   return (
     <s-stack gap="base" paddingBlock="large">
@@ -204,7 +226,7 @@ function UpsellSlider() {
         justifyContent="space-between"
         alignItems="center"
       >
-        <s-heading>{upsellConfig.title}</s-heading>
+        <s-heading>{config.title}</s-heading>
 
         {canSlide && (
           <s-stack direction="inline" justifyContent="end" gap="base">
@@ -213,7 +235,6 @@ function UpsellSlider() {
                 <s-icon type="chevron-left" />
               </s-box>
             </s-clickable>
-
             <s-clickable onClick={handleNext}>
               <s-box inlineSize="24px">
                 <s-icon type="chevron-right" />
@@ -222,55 +243,31 @@ function UpsellSlider() {
           </s-stack>
         )}
       </s-stack>
+
       {visible.length === 1 ? (
         <SingleProductUpsell
           product={visible[0]}
-          loading={loadingVariantId === visible[0].variants.edges[0]?.node.id}
+          loading={loadingVariantId === getVariantId(visible[0])}
           onAdd={handleATC}
         />
-      ) : layout === "row" || layout === "column" ? (
-        <s-scroll-box maxInlineSize="600px" overflow="hidden">
-          <s-grid
-            gridTemplateColumns={
-              layout === "row" ? "repeat(2, minmax(300px, 1fr))" : "1fr"
-            }
-            gridTemplateRows={layout === "column" ? "auto" : "1fr"}
-            gap="small"
-            paddingBlock="base"
-          >
-            {visible.map((product) => (
-              <RowProductUpsell
-                key={product.id}
-                product={product}
-                loading={
-                  loadingVariantId === product.variants.edges[0]?.node.id
-                }
-                onAdd={handleATC}
-              />
-            ))}
-          </s-grid>
-        </s-scroll-box>
       ) : (
         <s-scroll-box maxInlineSize="600px" overflow="hidden">
           <s-grid
-            gridTemplateColumns="1fr 1fr"
-            gridTemplateRows="1fr 1fr"
+            gridTemplateColumns={columns}
+            gridTemplateRows={rows}
             gap="small"
             paddingBlock="base"
           >
             {visible.map((product) => (
-              <GridProductUpsell
+              <Card
                 key={product.id}
                 product={product}
-                loading={
-                  loadingVariantId === product.variants.edges[0]?.node.id
-                }
+                loading={loadingVariantId === getVariantId(product)}
                 onAdd={handleATC}
               />
             ))}
           </s-grid>
         </s-scroll-box>
-        
       )}
     </s-stack>
   );
