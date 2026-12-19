@@ -5,6 +5,9 @@ import {
   fetchProductRecommendations,
   type RecommendedProduct,
 } from "./product_recommendations";
+import { RowProductUpsell } from "./Components/RowProductUpsell";
+import { SingleProductUpsell } from "./Components/SingleProductUpsell";
+import { GridProductUpsell } from "./Components/GridProductUpsell";
 
 const POLL_INTERVAL_MS = 2000;
 const ZERO_PRODUCTS_KEY = "zeroProducts";
@@ -50,52 +53,6 @@ export default function extension() {
   render(<UpsellSlider />, document.body);
 }
 
-function ProductCard({
-  product,
-  loading,
-  onAdd,
-}: {
-  product: RecommendedProduct;
-  loading: boolean;
-  onAdd: (variantId: string) => void;
-}) {
-  const variantId = product.variants.edges[0]?.node.id;
-
-  return (
-    <s-box
-      background="transparent"
-      border="base"
-      padding="base"
-      borderRadius="base"
-    >
-      <s-grid
-        gridTemplateColumns="auto 1fr auto"
-        gap="base"
-        alignItems="center"
-        justifyContent="start"
-      >
-        <s-grid-item>
-          <s-product-thumbnail src={product.images?.edges[0]?.node?.url} />
-        </s-grid-item>
-
-        <s-grid-item>
-          <s-text>{product.title}</s-text>
-        </s-grid-item>
-
-        <s-grid-item>
-          <s-button
-            variant="primary"
-            loading={loading}
-            onClick={() => variantId && onAdd(variantId)}
-          >
-            Add
-          </s-button>
-        </s-grid-item>
-      </s-grid>
-    </s-box>
-  );
-}
-
 function UpsellSlider() {
   const { query, applyCartLinesChange, appMetafields } = shopify;
 
@@ -104,6 +61,7 @@ function UpsellSlider() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [products, setProducts] = useState<RecommendedProduct[]>([]);
   const [loadingVariantId, setLoadingVariantId] = useState<string | null>(null);
+  const [layout, setLayout] = useState<"column" | "row" | "grid">("grid");
 
   // Read upsell configuration from Shopify app metafields
   useEffect(() => {
@@ -233,7 +191,10 @@ function UpsellSlider() {
 
   const visible =
     total > 1
-      ? [products[currentIndex], products[(currentIndex + 1) % total]]
+      ? Array.from(
+          { length: Math.min(total, layout === "grid" ? 4 : 2) },
+          (_, i) => products[(currentIndex + i) % total],
+        )
       : [products[0]];
 
   return (
@@ -249,35 +210,68 @@ function UpsellSlider() {
           <s-stack direction="inline" justifyContent="end" gap="base">
             <s-clickable onClick={handlePrev}>
               <s-box inlineSize="24px">
-                <s-image src={PREV_ICON} alt="Previous product" />
+                <s-icon type="chevron-left" />
               </s-box>
             </s-clickable>
 
             <s-clickable onClick={handleNext}>
               <s-box inlineSize="24px">
-                <s-image src={NEXT_ICON} alt="Next product" />
+                <s-icon type="chevron-right" />
               </s-box>
             </s-clickable>
           </s-stack>
         )}
       </s-stack>
-
-      <s-scroll-box maxInlineSize="600px" overflow="hidden">
-        <s-grid
-          gridTemplateColumns="repeat(2, minmax(300px, 1fr))"
-          gap="small"
-          paddingBlock="base"
-        >
-          {visible.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              loading={loadingVariantId === product.variants.edges[0]?.node.id}
-              onAdd={handleATC}
-            />
-          ))}
-        </s-grid>
-      </s-scroll-box>
+      {visible.length === 1 ? (
+        <SingleProductUpsell
+          product={visible[0]}
+          loading={loadingVariantId === visible[0].variants.edges[0]?.node.id}
+          onAdd={handleATC}
+        />
+      ) : layout === "row" || layout === "column" ? (
+        <s-scroll-box maxInlineSize="600px" overflow="hidden">
+          <s-grid
+            gridTemplateColumns={
+              layout === "row" ? "repeat(2, minmax(300px, 1fr))" : "1fr"
+            }
+            gridTemplateRows={layout === "column" ? "auto" : "1fr"}
+            gap="small"
+            paddingBlock="base"
+          >
+            {visible.map((product) => (
+              <RowProductUpsell
+                key={product.id}
+                product={product}
+                loading={
+                  loadingVariantId === product.variants.edges[0]?.node.id
+                }
+                onAdd={handleATC}
+              />
+            ))}
+          </s-grid>
+        </s-scroll-box>
+      ) : (
+        <s-scroll-box maxInlineSize="600px" overflow="hidden">
+          <s-grid
+            gridTemplateColumns="1fr 1fr"
+            gridTemplateRows="1fr 1fr"
+            gap="small"
+            paddingBlock="base"
+          >
+            {visible.map((product) => (
+              <GridProductUpsell
+                key={product.id}
+                product={product}
+                loading={
+                  loadingVariantId === product.variants.edges[0]?.node.id
+                }
+                onAdd={handleATC}
+              />
+            ))}
+          </s-grid>
+        </s-scroll-box>
+        
+      )}
     </s-stack>
   );
 }
