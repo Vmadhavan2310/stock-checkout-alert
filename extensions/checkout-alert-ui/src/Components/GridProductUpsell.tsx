@@ -25,17 +25,16 @@ export function GridProductUpsell({
         gap="small"
       >
         <s-grid-item>
-      <s-image
-    src={product.images?.edges[0]?.node?.url}
-    alt={product.title}
-    aspectRatio="1/1"
-    objectFit="cover"
-    borderRadius="base"
-    border="base"
-    borderStyle="solid"
-    borderWidth="base"
-  
-  />
+          <s-image
+            src={product.images?.edges[0]?.node?.url}
+            alt={product.title}
+            aspectRatio="1/1"
+            objectFit="cover"
+            borderRadius="base"
+            border="base"
+            borderStyle="solid"
+            borderWidth="base"
+          />
         </s-grid-item>
 
         <s-grid-item>
@@ -50,7 +49,12 @@ export function GridProductUpsell({
         justifyContent="stretch"
         paddingBlockStart="base"
       >
-        <s-button inlineSize="fill" variant="primary">
+        <s-button
+          inlineSize="fill"
+          variant="primary"
+          onClick={() => onAdd(variantId)}
+          loading={loading}
+        >
           Add
         </s-button>
       </s-stack>

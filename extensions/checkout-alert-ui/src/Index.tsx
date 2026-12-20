@@ -210,18 +210,13 @@ function Index() {
           gap="large"
           justifyContent="start"
           alignItems="center"
-          paddingBlock="small"
         >
-          <s-stack alignItems="center">
-            <s-text tone="critical">Item Out of Stock</s-text>
-          </s-stack>
-
           {stockConfig.allowRemove && (
             <s-stack
               direction="inline"
               gap="small-300"
               alignItems="center"
-              paddingBlockStart="small"
+              paddingBlockStart="small-500"
             >
               <s-badge tone="critical">Out of stock</s-badge>
               <s-button
