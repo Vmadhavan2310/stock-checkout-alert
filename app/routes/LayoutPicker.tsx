@@ -1,8 +1,6 @@
-import {
-  LayoutPickerPropTypes,
-  UpsellLayout,
-} from "app/types";
-import type { ReactNode } from "react";
+import { LayoutPickerPropTypes, UpsellLayout } from "app/types";
+import { useState, type ReactNode } from "react";
+import { ArrowUpFromLine, ArrowDownFromLine } from "lucide-react";
 
 const block = "rounded bg-[#a3f0c4]";
 
@@ -47,23 +45,55 @@ const OPTIONS: { value: UpsellLayout; label: string; preview: ReactNode }[] = [
 ];
 
 export function LayoutPicker({
-  value,
+  smartUpsell,
   updateSmartUpsell,
 }: LayoutPickerPropTypes) {
   return (
     <div>
-      <p className="text-sm font-semibold text-gray-900">Layout</p>
-      <p className="mb-3 text-sm text-gray-500">
-        Choose how suggestions look at checkout
-      </p>
+      <div className="flex justify-between items-center">
+        <div className="pb-4">
+          <h4>Layout</h4>
+          <p className="text-xs text-[#616161]">
+            Choose how suggestions look at checkout
+          </p>
+        </div>
+        <div className="flex border border border-xs rounded-sm border-gray-200" title="Arrow Position">
+          <button
+            className={`cursor-pointer py-1 px-2 ${smartUpsell.arrowPosition === "top" ? "bg-[#12161c]" : ""}`}
+            onClick={() =>
+              updateSmartUpsell((prev) => ({ ...prev, arrowPosition: "top" }))
+            }
+          >
+            <ArrowUpFromLine
+              size={18}
+              color={
+                smartUpsell.arrowPosition === "top" ? "#ffffff" : "#12161c"
+              }
+            />
+          </button>
 
+          <button
+            className={`cursor-pointer py-1 px-2 ${smartUpsell.arrowPosition === "bottom" ? "bg-[#12161c]" : ""}`}
+            onClick={() =>
+              updateSmartUpsell((prev) => ({ ...prev, arrowPosition: "bottom" }))
+            }
+          >
+            <ArrowDownFromLine
+              size={18}
+              color={
+                smartUpsell.arrowPosition === "bottom" ? "#ffffff" : "#12161c"
+              }
+            />
+          </button>
+        </div>
+      </div>
       <div
         role="radiogroup"
         aria-label="Upsell layout"
         className="grid grid-cols-3 gap-3"
       >
         {OPTIONS.map((option) => {
-          const selected = option.value === value;
+          const selected = option.value === smartUpsell.layout;
 
           return (
             <button

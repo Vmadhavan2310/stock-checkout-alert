@@ -20,7 +20,8 @@ export const defaultConfig: CheckoutConfigType = {
     manualProducts: [],
     hideUnavailable: false,
     removeAfterAdd: true,
-    layout: "row"
+    layout: "row",
+    arrowPosition: "top"
   },
 };  
 

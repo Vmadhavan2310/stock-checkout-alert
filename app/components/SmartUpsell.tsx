@@ -297,7 +297,7 @@ export default function SmartUpsell({
       <div className="mt-6 mb-2">
         <s-divider color="strong" />
       </div>
-      <LayoutPicker value={smartUpsell.layout} updateSmartUpsell={updateSmartUpsell} />
+      <LayoutPicker smartUpsell={smartUpsell} updateSmartUpsell={updateSmartUpsell} />
       <div className="mt-6 mb-2">
         <s-divider color="strong" />
       </div>

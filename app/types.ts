@@ -27,6 +27,7 @@ export type SmartUpsellType = {
   hideUnavailable: boolean;
   removeAfterAdd: boolean;
   layout: "grid" | "column" | "row";
+  arrowPosition: "top" | "bottom"
 };
 
 export type CheckoutConfigType = {
@@ -116,7 +117,7 @@ export type SmartUpsellProps = {
 export type UpsellLayout = "grid" | "column" | "row";
 
 export type LayoutPickerPropTypes = {
-  value: UpsellLayout;
+  smartUpsell: SmartUpsellType;
   updateSmartUpsell: (
     update: (previous: SmartUpsellType) => SmartUpsellType
   ) => void;

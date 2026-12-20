@@ -40,6 +40,8 @@ type UpsellConfig = {
   removeAfterAdd: boolean;
   // Not wired to the admin UI yet; static "grid" until the setting exists
   layout: Layout;
+  arrowPosition: "top" | "bottom"
+
 };
 
 const initialState: UpsellConfig = {
@@ -52,6 +54,7 @@ const initialState: UpsellConfig = {
   hideUnavailable: true,
   removeAfterAdd: true,
   layout: "row",
+  arrowPosition: "top"
 };
 
 const LAYOUTS = {
@@ -259,7 +262,7 @@ function UpsellSlider() {
       >
         <s-heading>{config.title}</s-heading>
 
-        {canSlide && (
+        {(canSlide && filteredConfig.arrowPosition === 'top') && (
           <s-stack direction="inline" justifyContent="end" alignItems="center">
             <s-clickable onClick={handlePrev}>
               <s-box inlineSize="24px">
@@ -305,7 +308,7 @@ function UpsellSlider() {
           </s-grid>
         </s-scroll-box>
       )}
-      {canSlide && (
+      {(canSlide && filteredConfig.arrowPosition === 'bottom') && (
         <s-stack direction="inline" justifyContent="center" alignItems="center">
           <s-clickable onClick={handlePrev}>
             <s-box inlineSize="24px">
