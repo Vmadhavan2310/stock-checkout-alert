@@ -7,9 +7,25 @@ import {
   getTotalProfileAvailableQuantity,
 } from "app/utils/stock-alert.utils";
 import { StockProfileData } from "extensions/checkout-alert-ui/src/types";
-import { LoaderFunctionArgs } from "react-router";
+import { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 
-export const action = async ({ request }: LoaderFunctionArgs) => {
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  if (request.method !== "OPTIONS") {
+    return new Response(null, { status: 405 });
+  }
+
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      "Access-Control-Max-Age": "7200",
+    },
+  });
+};
+
+export const action = async ({ request }: ActionFunctionArgs) => {
   const { cors, sessionToken } = await authenticate.public.checkout(request);
   const { variantId, threshold } = await request.json();
 
