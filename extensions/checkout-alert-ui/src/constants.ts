@@ -1,7 +1,7 @@
 import { CheckoutConfig, InventoryAlert } from "./types";
 
 export const API_BASE_URL =
-  "https://credible-comfort-dwindling.ngrok-free.dev/api";
+  "https://stock-checkout-alert.onrender.com/api";
 export const STOCK_API_URL = `${API_BASE_URL}/checkout-stock`;
 export const STOCK_SYNC_URL = `${API_BASE_URL}/sync-stock-alert`;
 
