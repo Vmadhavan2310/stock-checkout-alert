@@ -104,13 +104,33 @@ export default function extension() {
 }
 
 function UpsellSlider() {
-  const { query, applyCartLinesChange, appMetafields } = shopify;
+  const { query, applyCartLinesChange, appMetafields, lines } = shopify;
   const [rawConfig, setRawConfig] = useState(getRawConfig);
   const config = useMemo(() => parseConfig(rawConfig), [rawConfig]);
+  const cartLines = lines.value ?? [];
+
+  const filteredConfig = useMemo(() => {
+    const cartProductIds = new Set(
+      cartLines.map((line) => line.merchandise.product.id),
+    );
+
+    const cartVariantIds = new Set(
+      cartLines.map((line) => line.merchandise.id),
+    );
+
+    return {
+      ...config,
+      manualProducts: config.manualProducts.filter(
+        (product) =>
+          !cartProductIds.has(product.productId) &&
+          !cartVariantIds.has(product.variantId),
+      ),
+    };
+  }, [config, cartLines]);
 
   // Async work reads the latest config without restarting effects
-  const configRef = useRef(config);
-  configRef.current = config;
+  const configRef = useRef(filteredConfig);
+  configRef.current = filteredConfig;
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [products, setProducts] = useState<RecommendedProduct[]>([]);
@@ -285,26 +305,25 @@ function UpsellSlider() {
           </s-grid>
         </s-scroll-box>
       )}
-              {canSlide && (
-          <s-stack direction="inline" justifyContent="center" alignItems="center">
-            <s-clickable onClick={handlePrev}>
-              <s-box inlineSize="24px">
-                <s-icon type="chevron-left" />
-              </s-box>
-            </s-clickable>
+      {canSlide && (
+        <s-stack direction="inline" justifyContent="center" alignItems="center">
+          <s-clickable onClick={handlePrev}>
+            <s-box inlineSize="24px">
+              <s-icon type="chevron-left" />
+            </s-box>
+          </s-clickable>
 
-            <s-text color="subdued">
-              {activeStep + 1}/{stepCount}
-            </s-text>
+          <s-text color="subdued">
+            {activeStep + 1}/{stepCount}
+          </s-text>
 
-            <s-clickable onClick={handleNext}>
-              <s-box inlineSize="24px">
-                <s-icon type="chevron-right" />
-              </s-box>
-            </s-clickable>
-          </s-stack>
-        )}
+          <s-clickable onClick={handleNext}>
+            <s-box inlineSize="24px">
+              <s-icon type="chevron-right" />
+            </s-box>
+          </s-clickable>
+        </s-stack>
+      )}
     </s-stack>
-    
   );
 }
