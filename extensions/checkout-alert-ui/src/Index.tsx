@@ -1,29 +1,16 @@
 import "@shopify/ui-extensions/preact";
 import { render } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { CheckoutConfig, InventoryAlert } from "./types";
 
 const STOCK_API_URL =
   "https://credible-comfort-dwindling.ngrok-free.dev/api/checkout-stock";
 
+const STOCK_SYNC_URL =
+  "https://credible-comfort-dwindling.ngrok-free.dev/api/sync-stock-alert";
+
 const POLL_INTERVAL_MS = 5000;
 const ZERO_PRODUCTS_KEY = "zeroProducts";
-
-type InventoryAlert = {
-  variantId: string;
-  isZeroInventory: boolean;
-  isLowInventory: boolean;
-  inventoryQty: number;
-};
-
-type CheckoutConfig = {
-  stockAlert: {
-    enabled: boolean;
-    lowStockThreshold: number;
-    showExactQuantity: boolean;
-    allowRemove: boolean;
-    lowStockMessage: string;
-  };
-};
 
 const initialState: CheckoutConfig = {
   stockAlert: {
@@ -179,6 +166,7 @@ function Index() {
   }, [inventoryAlert.isZeroInventory, productId]);
 
   const stockConfig = checkoutConfigRef.current.stockAlert;
+  const showStockAlert = stockConfig.enabled;
 
   const handleRemove = async () => {
     if (!stockConfig.allowRemove) return;
@@ -198,9 +186,49 @@ function Index() {
     /\{\{\s*qty\s*\}\}/gi,
     stockConfig.showExactQuantity ? String(inventoryAlert.inventoryQty) : "",
   );
+console.log('hkjljl')
+  //Initial Test
 
-  const showStockAlert = stockConfig.enabled;
-  console.log(stockConfig);
+useEffect(() => {
+  const controller = new AbortController();
+
+  const syncStockAlert = async () => {
+    try {
+      const token = await shopify.sessionToken.get();
+
+      const resp = await fetch(STOCK_SYNC_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
+        },
+        body: JSON.stringify({
+          variantId,
+          threshold: stockConfig.lowStockThreshold,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!resp.ok) {
+        throw new Error(`Stock sync failed: ${resp.status}`);
+      }
+
+      const result = await resp.json();
+      console.log("Stock sync result:", result);
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        return;
+      }
+
+      console.error("Stock sync error:", error);
+    }
+  };
+
+  syncStockAlert();
+
+  return () => controller.abort();
+}, [variantId, stockConfig.lowStockThreshold]);
 
   return (
     <>
@@ -235,7 +263,11 @@ function Index() {
         !inventoryAlert.isZeroInventory &&
         inventoryAlert.inventoryQty <= stockConfig.lowStockThreshold &&
         inventoryAlert.isLowInventory && (
-          <s-box background="transparent" borderRadius="base" paddingBlockStart="small-500">
+          <s-box
+            background="transparent"
+            borderRadius="base"
+            paddingBlockStart="small-500"
+          >
             <s-stack direction="inline" gap="small-300" alignItems="center">
               <s-icon type="alert-triangle" tone="warning" />
               <s-text type="small" tone="warning">

@@ -141,3 +141,58 @@ export const GETSHOPLOCATIONANDVARIANTDETAILS = `
         }
     }
 `;
+
+
+export const VARIANTPROFILESTOCK = `
+    query VariantProfileStock($variantId: ID!) {
+        shop {
+            id
+        }
+        productVariant(id: $variantId) {
+            id
+            inventoryPolicy
+               product {
+                id
+            }
+            deliveryProfile {
+                id
+                name
+                profileLocationGroups {
+                    locationGroup {
+                        locations(first: 100) {
+                            nodes {
+                                id
+                                name
+                                isActive
+                                fulfillsOnlineOrders
+                            }
+                            pageInfo {
+                                hasNextPage
+                                endCursor
+                            }
+                        }
+                    }
+                }
+            }
+            inventoryItem {
+                id
+                tracked
+                inventoryLevels(first: 100) {
+                    nodes {
+                        location {
+                            id
+                        }
+                        quantities(names: ["available"]) {
+                                name
+                                quantity
+                            }
+                        }
+                        pageInfo {
+                            hasNextPage
+                            endCursor
+                        }
+                    }
+                }
+        }
+    }
+`;

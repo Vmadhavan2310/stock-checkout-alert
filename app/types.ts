@@ -217,3 +217,47 @@ export interface StockAlertInput {
   lowStockThreshold: number;
   updatedAt: Date;
 }
+
+export interface ActiveProfileLocation {
+  id: string;
+  name?: string;
+  isActive: boolean;
+  fulfillsOnlineOrders: boolean;
+}
+
+export interface ActiveProfileLocationGroup {
+  locationGroup?: {
+    locations?: {
+      nodes?: ActiveProfileLocation[];
+    };
+  };
+}
+
+export interface ActiveProfileShopData {
+  productVariant?: {
+    id: string;
+    deliveryProfile?: {
+      id: string;
+      name?: string;
+      profileLocationGroups?: ActiveProfileLocationGroup[];
+    };
+  };
+}
+
+export interface ProfileInventoryData {
+  productVariant?: {
+    inventoryItem?: {
+      inventoryLevels?: {
+        nodes?: {
+          location: {
+            id: string;
+          };
+          quantities: {
+            name: string;
+            quantity: number;
+          }[];
+        }[];
+      };
+    };
+  };
+}
