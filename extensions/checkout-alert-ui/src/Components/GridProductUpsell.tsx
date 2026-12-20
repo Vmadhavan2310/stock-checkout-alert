@@ -49,14 +49,20 @@ export function GridProductUpsell({
         justifyContent="stretch"
         paddingBlockStart="base"
       >
-        <s-button
-          inlineSize="fill"
-          variant="primary"
-          onClick={() => onAdd(variantId)}
-          loading={loading}
-        >
-          Add
-        </s-button>
+        {product.availableForSale ? (
+          <s-button
+            inlineSize="fill"
+            variant="primary"
+            onClick={() => onAdd(variantId)}
+            loading={loading}
+          >
+            Add
+          </s-button>
+        ) : (
+          <s-button inlineSize="fill" variant="primary" disabled={true}>
+            Sold
+          </s-button>
+        )}
       </s-stack>
     </s-box>
   );

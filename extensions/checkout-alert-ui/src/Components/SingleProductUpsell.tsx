@@ -1,5 +1,3 @@
-
-
 import { RecommendedProduct } from "../product_recommendations";
 
 export function SingleProductUpsell({
@@ -35,13 +33,17 @@ export function SingleProductUpsell({
         </s-grid-item>
 
         <s-grid-item>
-          <s-button
-            variant="primary"
-            loading={loading}
-            onClick={() => variantId && onAdd(variantId)}
-          >
-            Add
-          </s-button>
+          {product.availableForSale ? (
+            <s-button
+              variant="primary"
+              loading={loading}
+              onClick={() => variantId && onAdd(variantId)}
+            >
+              Add
+            </s-button>
+          ) : (
+            <s-button disabled={true}>Sold</s-button>
+          )}
         </s-grid-item>
       </s-grid>
     </s-box>

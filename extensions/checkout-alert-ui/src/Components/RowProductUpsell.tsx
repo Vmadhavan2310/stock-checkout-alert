@@ -10,7 +10,6 @@ export function RowProductUpsell({
   onAdd: (variantId: string) => void;
 }) {
   const variantId = product.variants.edges[0]?.node.id;
-
   return (
     <s-box
       background="transparent"
@@ -29,18 +28,26 @@ export function RowProductUpsell({
         </s-grid-item>
 
         <s-grid-item>
-          <s-text>{product.title}</s-text>
+          <s-stack gap="small-500">
+            <s-text>{product.title}</s-text>
+          </s-stack>
         </s-grid-item>
 
-        <s-grid-item>
-          <s-button
-            variant="primary"
-            loading={loading}
-            onClick={() => variantId && onAdd(variantId)}
-          >
-            Add
-          </s-button>
-        </s-grid-item>
+        {product.availableForSale ? (
+          <s-grid-item>
+            <s-button
+              variant="primary"
+              loading={loading}
+              onClick={() => variantId && onAdd(variantId)}
+            >
+              Add
+            </s-button>
+          </s-grid-item>
+        ) : (
+          <s-grid-item>
+            <s-button disabled={true}>Sold</s-button>
+          </s-grid-item>
+        )}
       </s-grid>
     </s-box>
   );
