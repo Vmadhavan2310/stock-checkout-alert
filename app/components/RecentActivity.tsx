@@ -170,13 +170,15 @@ export default function RecentActivity({
                     paddingBlock="small-400"
                     paddingInline="small"
                   >
-                    <s-text>{activity.message}</s-text>
+                    <s-text>{activity.message} <s-link>Vitamin C Cream</s-link></s-text>
                   </s-stack>
                 </s-table-cell>
                 <s-table-cell>
+                  <s-stack direction="inline" justifyContent="center">
                   <s-badge tone={getActivityDetails(activity.event)?.tone}>
                     {getActivityDetails(activity.event).event}
                   </s-badge>
+                  </s-stack>
                 </s-table-cell>
               </s-table-row>
             ))}
