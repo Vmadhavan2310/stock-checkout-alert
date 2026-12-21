@@ -28,6 +28,7 @@ import type {
   UpsellPreviewProduct,
 } from "app/types";
 import { defaultConfig, fallbackImage } from "app/constants";
+import { getRecentActivities } from "app/utils/get-recent-activities.server";
 
 
 
@@ -46,6 +47,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const products = result?.data?.products.nodes ?? [];
   const checkoutPreviewProducts = products.slice(0, 2);
   const upsellPreviewProducts = products.slice(2, 5);
+
+  //pull recent activities
+  const activities = await getRecentActivities(shopId, 5)
   return {
     locations,
     currencyCode,
@@ -55,6 +59,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     checkoutPreviewProducts,
     upsellPreviewProducts,
     products: result,
+    activities
   };
 };
 
@@ -82,7 +87,9 @@ export default function Index() {
     upsellPreviewProducts,
     checkoutPreviewProducts,
     products,
+    activities
   } = useLoaderData<typeof loader>();
+  console.log(activities, 'Act')
   const shopifyBridge = useAppBridge();
   const fetcher = useFetcher();
   const [checkoutConfig, setCheckoutConfig] =
@@ -197,7 +204,7 @@ export default function Index() {
               updateSmartUpsell={updateUpsell}
               currencyCode={currencyCode}
             />
-            <RecentActivity />
+            <RecentActivity activities={activities}/>
           </s-stack>
         </div>
         <div className="min-w-0 self-start sticky top-4">
