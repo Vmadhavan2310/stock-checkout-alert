@@ -89,7 +89,6 @@ export default function Index() {
     products,
     activities
   } = useLoaderData<typeof loader>();
-  console.log(activities, 'Act')
   const shopifyBridge = useAppBridge();
   const fetcher = useFetcher();
   const [checkoutConfig, setCheckoutConfig] =

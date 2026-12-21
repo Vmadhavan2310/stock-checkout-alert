@@ -11,7 +11,6 @@ export function RowProductUpsell({
 }) {
   const variantId = product.variants.edges[0]?.node.id;
   const productTitle = product.title;
-  console.log(product)
   return (
     <s-box
       background="transparent"
