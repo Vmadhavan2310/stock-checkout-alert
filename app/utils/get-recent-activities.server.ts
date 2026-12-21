@@ -1,17 +1,35 @@
 import db from "../db.server";
 
-export async function getRecentActivities(shopId: string, limit: number = 5) {
-  const activities = await db.recentActivity.findMany({
-    where: {
-      shopId: "test_shop_001",
-    },
-    orderBy: {
-      updatedAt: "desc",
-    },
-    take: limit,
-  });
+export async function getRecentActivities(
+  shopId: string,
+  limit: number = 5,
+  page = 1,
+) {
+  const safePage = Math.max(1, page);
+  const pageSize = limit;
+  const skip = (safePage - 1) * pageSize;
 
-  return activities.map((activity) => {
+  // Fetch activities and total count simultaneously
+  const [activities, totalCount] = await Promise.all([
+    db.recentActivity.findMany({
+      where: {
+        shopId,
+      },
+      orderBy: {
+        updatedAt: "desc",
+      },
+      take: pageSize,
+      skip,
+    }),
+
+    db.recentActivity.count({
+      where: {
+        shopId: shopId,
+      },
+    }),
+  ]);
+
+  const formattedActivities = activities.map((activity) => {
     let message = "";
 
     switch (activity.type) {
@@ -27,8 +45,7 @@ export async function getRecentActivities(shopId: string, limit: number = 5) {
         const upsellType =
           activity.upsell_type === "none" ? "Unknown" : activity.upsell_type;
 
-        message =
-          `"${activity.productTitle}" added from upsell ` + `(${upsellType})`;
+        message = `"${activity.productTitle}" added from upsell (${upsellType})`;
         break;
       }
     }
@@ -39,6 +56,15 @@ export async function getRecentActivities(shopId: string, limit: number = 5) {
       message,
       createdAt: activity.createdAt,
       updatedAt: activity.updatedAt,
+      event: activity.type,
     };
   });
+
+  return {
+    activities: formattedActivities,
+    totalCount,
+    totalPages: Math.ceil(totalCount / pageSize),
+    currentPage: safePage,
+    hasNextPage: safePage < Math.ceil(totalCount / pageSize),
+  };
 }

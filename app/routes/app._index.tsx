@@ -30,8 +30,6 @@ import type {
 import { defaultConfig, fallbackImage } from "app/constants";
 import { getRecentActivities } from "app/utils/get-recent-activities.server";
 
-
-
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const resp = await admin.graphql(LOCATIONFETCH);
@@ -49,7 +47,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const upsellPreviewProducts = products.slice(2, 5);
 
   //pull recent activities
-  const activities = await getRecentActivities(shopId, 5)
+  const initialActivities = await getRecentActivities(shopId, 10, 1);
   return {
     locations,
     currencyCode,
@@ -59,15 +57,29 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     checkoutPreviewProducts,
     upsellPreviewProducts,
     products: result,
-    activities
+    initialActivities,
   };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const formData = await request.formData();
+  const pagination = formData?.get("pagination") ?? null;
+
   const shopId = formData?.get("__shopId");
   const payload = formData?.get("payload");
+
+  if (pagination != null && typeof shopId === 'string') {
+    const activities = await getRecentActivities(
+      shopId,
+      10,
+      Number(pagination),
+    );
+    return {
+      success: true,
+      ...activities,
+    };
+  }
 
   const resp = await admin.graphql(SETCONFIGMETAFIELD, {
     variables: {
@@ -76,6 +88,21 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     },
   });
   const result = await resp.json();
+  return { success: true, result };
+};
+
+export const shouldRevalidate = ({
+  formData,
+  defaultShouldRevalidate,
+}: {
+  formData: FormData | undefined;
+  defaultShouldRevalidate: boolean;
+}) => {
+  if (formData?.has("pagination")) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
 };
 
 export default function Index() {
@@ -86,16 +113,26 @@ export default function Index() {
     initialState,
     upsellPreviewProducts,
     checkoutPreviewProducts,
-    products,
-    activities
+    initialActivities,
   } = useLoaderData<typeof loader>();
+
   const shopifyBridge = useAppBridge();
   const fetcher = useFetcher();
+
   const [checkoutConfig, setCheckoutConfig] =
     useState<CheckoutConfigType>(initialState);
   const [savedConfig, setSavedConfig] =
     useState<CheckoutConfigType>(initialState);
   const [loading, setLoading] = useState<boolean>(false);
+
+  const [page, setPage] = useState<number>(initialActivities.currentPage);
+  const [activityData, setActivityData] = useState(
+    initialActivities.activities,
+  );
+
+  const [totalPages, setTotalPages] = useState(initialActivities.totalPages);
+  const isLoading = fetcher.state !== "idle";
+
   const updateStockAlert = (
     update: (previous: StockAlertType) => StockAlertType,
   ) => {
@@ -179,6 +216,7 @@ export default function Index() {
     } finally {
       setLoading(false);
       shopifyBridge.loading(false);
+      shopifyBridge.toast.show('Changes Saved!')
     }
   };
 
@@ -186,6 +224,31 @@ export default function Index() {
     setCheckoutConfig(savedConfig);
     shopifyBridge.saveBar.hide("save-config");
   };
+
+  const handleNext = () => {
+    if (fetcher.state !== "idle") return;
+    if (page >= totalPages) return;
+
+    const current = page + 1;
+
+    fetcher.submit({__shopId: shopId, pagination: String(current) }, { method: "POST" });
+
+    setPage(current);
+  };
+
+  const handlePrev = () => {
+    if (isLoading || page <= 1) return;
+    const current = page - 1;
+    setPage(current);
+    fetcher.submit({ __shopId: shopId, pagination: String(current) }, { method: "POST" });
+  };
+
+  useEffect(() => {
+    if (fetcher.data?.success && fetcher.data.activities) {
+      setActivityData(fetcher.data.activities);
+      setTotalPages(fetcher.data.totalPages);
+    }
+  }, [fetcher.data]);
 
   return (
     <s-page inlineSize="large">
@@ -203,7 +266,15 @@ export default function Index() {
               updateSmartUpsell={updateUpsell}
               currencyCode={currencyCode}
             />
-            <RecentActivity activities={activities}/>
+            <RecentActivity
+              activities={activityData}
+              handleNext={handleNext}
+              handlePrev={handlePrev}
+              initialActivities={initialActivities.activities}
+              nextDisabled={isLoading || page >= totalPages}
+              prevDisabled={isLoading || page <= 1}
+              isLoading={isLoading}
+            />
           </s-stack>
         </div>
         <div className="min-w-0 self-start sticky top-4">

@@ -11,10 +11,50 @@ type ActivityItem = {
 
 type RecentActivityProps = {
   activities: ActivityItem[];
+  initialActivities: ActivityItem[];
+  handleNext: () => void;
+  handlePrev: () => void;
+  isLoading: boolean;
+  nextDisabled: boolean;
+  prevDisabled: boolean;
 };
 
-export default function RecentActivity({ activities }: RecentActivityProps) {
+const getActivityDetails = (type: ActivityItem["type"]) => {
+  const config = {
+    LOW_STOCK: {
+      event: "Low Stock",
+      tone: "warning",
+    },
+    ZERO_STOCK: {
+      event: "Sold Out",
+      tone: "critical",
+    },
+    REPLACED: {
+      event: "Added",
+      tone: "success",
+    },
+  } as const;
+
+  return config[type];
+};
+
+export default function RecentActivity({
+  activities,
+  handleNext,
+  handlePrev,
+  initialActivities,
+  isLoading,
+  nextDisabled,
+  prevDisabled,
+}: RecentActivityProps) {
   const formattedActivities = activities.map((activity) => ({
+    id: activity.id,
+    message: activity.message,
+    time: formatRelativeTime(activity.updatedAt),
+    event: activity.type,
+  }));
+
+  const initialActivity = initialActivities.slice(0, 5).map((activity) => ({
     id: activity.id,
     message: activity.message,
     time: formatRelativeTime(activity.updatedAt),
@@ -34,10 +74,10 @@ export default function RecentActivity({ activities }: RecentActivityProps) {
         )}
       </div>
 
-      {formattedActivities.length > 0 ? (
+      {initialActivity.length > 0 ? (
         <ul className="m-0 p-0 font-['Inter',sans-serif]">
-          {formattedActivities.map((item, index) => {
-            const isLast = index === formattedActivities.length - 1;
+          {initialActivity.map((item, index) => {
+            const isLast = index === initialActivity.length - 1;
 
             return (
               <li
@@ -85,10 +125,17 @@ export default function RecentActivity({ activities }: RecentActivityProps) {
               Latest actions will appear here.
             </p>
           </div>
-        </div>  
+        </div>
       )}
       <s-modal id="activities" heading="Activity Logs">
-        <s-table paginate hasNextPage hasPreviousPage>
+        <s-table
+          paginate
+          hasNextPage={!nextDisabled}
+          hasPreviousPage={!prevDisabled}
+          onNextPage={handleNext}
+          onPreviousPage={handlePrev}
+          loading={isLoading}
+        >
           <s-table-header-row>
             <s-table-header listSlot="primary">
               <s-stack direction="inline">
@@ -100,10 +147,16 @@ export default function RecentActivity({ activities }: RecentActivityProps) {
                 <s-text>Logs</s-text>
               </s-stack>
             </s-table-header>
+
+            <s-table-header listSlot="secondary">
+              <s-stack direction="inline" justifyContent="center">
+                <s-text>Event</s-text>
+              </s-stack>
+            </s-table-header>
           </s-table-header-row>
 
           <s-table-body>
-            {formattedActivities.map((activity) => (
+            {formattedActivities.map((activity, index) => (
               <s-table-row key={activity.id}>
                 <s-table-cell>
                   <s-stack direction="inline">
@@ -111,13 +164,22 @@ export default function RecentActivity({ activities }: RecentActivityProps) {
                   </s-stack>
                 </s-table-cell>
                 <s-table-cell>
-                  <s-stack direction="inline">
+                  <s-stack
+                    direction="inline"
+                    background={index % 2 ? "subdued" : "strong"}
+                    paddingBlock="small-400"
+                    paddingInline="small"
+                  >
                     <s-text>{activity.message}</s-text>
                   </s-stack>
                 </s-table-cell>
+                <s-table-cell>
+                  <s-badge tone={getActivityDetails(activity.event)?.tone}>
+                    {getActivityDetails(activity.event).event}
+                  </s-badge>
+                </s-table-cell>
               </s-table-row>
             ))}
-
           </s-table-body>
         </s-table>
         <s-button
