@@ -1,4 +1,3 @@
-
 export type ManualUpsellProduct = {
   productId: string;
   productTitle: string;
@@ -38,6 +37,19 @@ export type RecommendedProduct = {
       };
     }[];
   };
+};
+
+export type RecommendationType = "manual" | "complementary" | "related";
+
+export interface ReplacedProductInfo {
+  replacedId: string;
+  replacedTitle: string;
+}
+
+export type EnrichedRecommendedProduct = {
+  recommended: RecommendedProduct[];
+  replacedProduct: ReplacedProductInfo | null;
+  recommendationType: RecommendationType;
 };
 
 const RECOMMENDATIONS_QUERY = `
@@ -94,7 +106,7 @@ export async function fetchProductRecommendations(
   query: typeof shopify.query,
   productList: string[],
   options: UpsellOptions,
-): Promise<RecommendedProduct[]> {
+): Promise<EnrichedRecommendedProduct> {
   const {
     source,
     fallbackToRelated,
@@ -102,10 +114,28 @@ export async function fetchProductRecommendations(
     hideUnavailable,
     maxProducts,
   } = options;
+  const {
+    lines: { value: cartLines },
+  } = shopify;
+
+  const productId = productList?.[0];
+
+  const zeroStockProduct = productId
+    ? cartLines.find((line) => line.merchandise.product.id === productId)
+    : undefined;
+
+  const replacedProduct: ReplacedProductInfo | null = zeroStockProduct
+    ? {
+        replacedId: zeroStockProduct.merchandise.product.id,
+        replacedTitle: zeroStockProduct.merchandise.title,
+      }
+    : null;
+
+  let recommendationType: RecommendationType = source;
 
   // Manual products
   if (source === "manual") {
-    return manualProducts
+    const recommended = manualProducts
       .filter((product) => !hideUnavailable || product.isAvailable)
       .slice(0, maxProducts)
       .map((product) => ({
@@ -113,19 +143,27 @@ export async function fetchProductRecommendations(
         title: product.productTitle,
         availableForSale: product.isAvailable,
         images: {
-          edges: product.image
-            ? [{ node: { url: product.image } }]
-            : [],
+          edges: product.image ? [{ node: { url: product.image } }] : [],
         },
         variants: {
           edges: [{ node: { id: product.variantId } }],
         },
       }));
+
+    return {
+      recommended,
+      replacedProduct,
+      recommendationType,
+    };
   }
 
-  const productId = productList?.[0];
-
-  if (!productId) return [];
+  if (!productId) {
+    return {
+      recommended: [],
+      replacedProduct: null,
+      recommendationType,
+    };
+  }
 
   // Fetch selected recommendation source
   let products = await fetchRecommendationsByIntent(
@@ -140,15 +178,12 @@ export async function fetchProductRecommendations(
     fallbackToRelated &&
     products.length === 0
   ) {
-    products = await fetchRecommendationsByIntent(
-      query,
-      productId,
-      "RELATED",
-    );
+    products = await fetchRecommendationsByIntent(query, productId, "RELATED");
+    recommendationType = "related";
   }
 
   // Filter unavailable products and products without variants
-  return products
+  const recommended = products
     .filter((product) => {
       const hasVariant = !!product.variants?.edges?.[0];
 
@@ -158,4 +193,10 @@ export async function fetchProductRecommendations(
       return hasVariant && isAvailable;
     })
     .slice(0, Math.max(0, maxProducts));
+
+  return {
+    recommended,
+    replacedProduct,
+    recommendationType,
+  };
 }

@@ -7,9 +7,11 @@ export function RowProductUpsell({
 }: {
   product: RecommendedProduct;
   loading: boolean;
-  onAdd: (variantId: string) => void;
+  onAdd: (variantId: string, productTitle?: string) => void;
 }) {
   const variantId = product.variants.edges[0]?.node.id;
+  const productTitle = product.title;
+  console.log(product)
   return (
     <s-box
       background="transparent"
@@ -38,7 +40,7 @@ export function RowProductUpsell({
             <s-button
               variant="primary"
               loading={loading}
-              onClick={() => variantId && onAdd(variantId)}
+              onClick={() => variantId && onAdd(variantId,productTitle)}
             >
               Add
             </s-button>

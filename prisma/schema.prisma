@@ -38,6 +38,20 @@ enum StockAlertStatus {
   ZERO_STOCK
 }
 
+enum ActivityType {
+  LOW_STOCK
+  ZERO_STOCK
+  REPLACED
+}
+
+enum UpsellType {
+  related
+  complementary
+  manual
+  none
+}
+
+
 model inventory_stock_alert {
   id                String           @id @default(cuid())
   shopId            String
@@ -55,4 +69,20 @@ model inventory_stock_alert {
   @@index([shopId])
 }
 
+model RecentActivity {
+  id            String       @id @default(cuid())
+  shopId        String
+  shopName      String
+  type          ActivityType
+  upsell_type   UpsellType  @default(none)
+  variantId     String
+  productTitle  String
+  replacedId    String       @default("")
+  replacedTitle String       @default("")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([shopId, type, variantId, replacedId])
+  @@index([shopId, updatedAt])
+}
  

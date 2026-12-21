@@ -2,6 +2,7 @@ import "@shopify/ui-extensions/preact";
 import { render } from "preact";
 import { useCheckoutConfig } from "./hooks/useCheckoutConfig";
 import { useInventoryAlert } from "./hooks/useInventoryAlert";
+import { useReportAlertActivity } from "./hooks/useReportAlertActivity";
 import { useStockThresholdSync } from "./hooks/useStockThresholdSync";
 import { useZeroProductsSync } from "./hooks/useZeroProductsSync";
 
@@ -22,11 +23,7 @@ function Index() {
   const inventoryAlert = useInventoryAlert(variantId, sessionToken);
 
   useZeroProductsSync(storage, productId, inventoryAlert.isZeroInventory);
-  useStockThresholdSync(
-    variantId,
-    stockConfig.lowStockThreshold,
-    sessionToken,
-  );
+  useStockThresholdSync(variantId, stockConfig.lowStockThreshold, sessionToken);
 
   const handleRemove = async () => {
     if (!stockConfig.allowRemove) return;
@@ -42,12 +39,23 @@ function Index() {
     }
   };
 
-  if (!stockConfig.enabled) return null;
+  // Exactly what the UI below shows - activity is reported only for these
+  const isZeroAlert = stockConfig.enabled && inventoryAlert.isZeroInventory;
 
-  if (inventoryAlert.isZeroInventory) {
-    // Out of stock: only shown when removing is allowed
-    if (!stockConfig.allowRemove) return null;
+  const isLowAlert =
+    stockConfig.enabled &&
+    !inventoryAlert.isZeroInventory &&
+    inventoryAlert.isLowInventory &&
+    inventoryAlert.inventoryQty <= stockConfig.lowStockThreshold;
 
+  useReportAlertActivity(
+    isZeroAlert ? "ZERO_STOCK" : isLowAlert ? "LOW_STOCK" : null,
+    variantId,
+    productTitle,
+    sessionToken,
+  );
+
+  if (isZeroAlert) {
     return (
       <s-stack
         direction="inline"
@@ -56,23 +64,21 @@ function Index() {
         paddingBlockStart="small-500"
       >
         <s-badge tone="critical">Out of stock</s-badge>
-        <s-button
-          variant="secondary"
-          accessibilityLabel={`Remove ${productTitle} from cart`}
-          onClick={handleRemove}
-        >
-          Remove
-        </s-button>
+        {stockConfig.allowRemove && (
+          <s-button
+            variant="secondary"
+            accessibilityLabel={`Remove ${productTitle} from cart`}
+            onClick={handleRemove}
+          >
+            Remove
+          </s-button>
+        )}
       </s-stack>
     );
   }
 
-  const isLowStock =
-    inventoryAlert.isLowInventory &&
-    inventoryAlert.inventoryQty <= stockConfig.lowStockThreshold;
-
-  if (!isLowStock) return null;
-
+  if (!isLowAlert) return null;
+  
   const lowStockMessage = stockConfig.lowStockMessage.replace(
     /\{\{\s*qty\s*\}\}/gi,
     stockConfig.showExactQuantity ? String(inventoryAlert.inventoryQty) : "",

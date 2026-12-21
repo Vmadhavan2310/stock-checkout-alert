@@ -196,3 +196,39 @@ export const VARIANTPROFILESTOCK = `
         }
     }
 `;
+
+const test = `
+
+query VariantShipping($variantId: ID!) {
+  productVariant(id: $variantId) {
+    id
+    inventoryItem {
+      id
+      tracked
+      inventoryLevels(first: 100) {
+        nodes {
+          location {
+            id
+            name
+            isActive
+            fulfillsOnlineOrders
+          }
+          quantities(names: ["available"]) {
+            name
+            quantity
+          }
+        }
+      }
+    }
+
+    product {
+      id
+      collections(first: 50) {
+        nodes {
+          id
+          title
+        }
+      }
+    }
+  }
+}`

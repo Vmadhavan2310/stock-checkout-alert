@@ -9,11 +9,14 @@ import {
 } from "preact/hooks";
 import {
   fetchProductRecommendations,
+  RecommendationType,
+  ReplacedProductInfo,
   type RecommendedProduct,
 } from "./product_recommendations";
 import { RowProductUpsell } from "./Components/RowProductUpsell";
 import { SingleProductUpsell } from "./Components/SingleProductUpsell";
 import { GridProductUpsell } from "./Components/GridProductUpsell";
+import { ActivityPayload, reportActivity } from "./utils/reportActivity";
 
 const POLL_INTERVAL_MS = 2000;
 const ZERO_PRODUCTS_KEY = "zeroProducts";
@@ -40,8 +43,7 @@ type UpsellConfig = {
   removeAfterAdd: boolean;
   // Not wired to the admin UI yet; static "grid" until the setting exists
   layout: Layout;
-  arrowPosition: "top" | "bottom"
-
+  arrowPosition: "top" | "bottom";
 };
 
 const initialState: UpsellConfig = {
@@ -54,7 +56,7 @@ const initialState: UpsellConfig = {
   hideUnavailable: true,
   removeAfterAdd: true,
   layout: "row",
-  arrowPosition: "top"
+  arrowPosition: "top",
 };
 
 const LAYOUTS = {
@@ -80,6 +82,11 @@ const LAYOUTS = {
     Card: RowProductUpsell,
   },
 } as const;
+
+type OOSProdutType = {
+  replacedProduct: ReplacedProductInfo | null;
+  recommendationType: RecommendationType;
+};
 
 const getVariantId = (product: RecommendedProduct) =>
   product.variants.edges[0]?.node.id;
@@ -107,7 +114,8 @@ export default function extension() {
 }
 
 function UpsellSlider() {
-  const { query, applyCartLinesChange, appMetafields, lines } = shopify;
+  const { query, applyCartLinesChange, appMetafields, lines, sessionToken } =
+    shopify;
   const [rawConfig, setRawConfig] = useState(getRawConfig);
   const config = useMemo(() => parseConfig(rawConfig), [rawConfig]);
   const cartLines = lines.value ?? [];
@@ -138,6 +146,8 @@ function UpsellSlider() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [products, setProducts] = useState<RecommendedProduct[]>([]);
   const [loadingVariantId, setLoadingVariantId] = useState<string | null>(null);
+  const [outOfStockProducts, setOutOfStockProducts] =
+    useState<OOSProdutType | null>(null);
 
   useEffect(
     () => appMetafields.subscribe(() => setRawConfig(getRawConfig())),
@@ -161,7 +171,7 @@ function UpsellSlider() {
   );
 
   const handleATC = useCallback(
-    async (variantId: string) => {
+    async (variantId: string, productTitle?: string) => {
       setLoadingVariantId(variantId);
       try {
         const result = await applyCartLinesChange({
@@ -180,13 +190,21 @@ function UpsellSlider() {
             prev.filter((p) => getVariantId(p) !== variantId),
           );
         }
+        const payload: ActivityPayload = {
+          variantId,
+          productTitle: productTitle ?? "",
+          upsell_type: outOfStockProducts?.recommendationType ?? "manual",
+          ...outOfStockProducts?.replacedProduct,
+          type: "REPLACED",
+        };
+        reportActivity(sessionToken, payload);
       } catch (error) {
         console.error("Add to cart failed:", error);
       } finally {
         setLoadingVariantId(null);
       }
     },
-    [applyCartLinesChange],
+    [applyCartLinesChange, outOfStockProducts],
   );
 
   useEffect(() => {
@@ -209,19 +227,18 @@ function UpsellSlider() {
         const zeroProductsList =
           (await shopify.storage.read<string[]>(ZERO_PRODUCTS_KEY)) ?? [];
         if (stopped) return;
-
-        const recommended = await fetchProductRecommendations(
-          query,
-          zeroProductsList,
-          {
+        const { recommended, replacedProduct, recommendationType } =
+          await fetchProductRecommendations(query, zeroProductsList, {
             source,
             fallbackToRelated,
             manualProducts,
             hideUnavailable,
             maxProducts,
-          },
-        );
+          });
 
+        if (replacedProduct && Object.keys(replacedProduct).length) {
+          setOutOfStockProducts({ recommendationType, replacedProduct });
+        }
         if (!stopped && recommended.length) {
           setProducts(recommended);
           loaded = true;
@@ -253,6 +270,7 @@ function UpsellSlider() {
   }, [products, total, activeStep, visibleCount, paged]);
 
   if (!config.enabled || !total) return null;
+
   return (
     <s-stack gap="base" paddingBlock="large">
       <s-stack
@@ -262,7 +280,7 @@ function UpsellSlider() {
       >
         <s-heading>{config.title}</s-heading>
 
-        {(canSlide && filteredConfig.arrowPosition === 'top') && (
+        {canSlide && filteredConfig.arrowPosition === "top" && (
           <s-stack direction="inline" justifyContent="end" alignItems="center">
             <s-clickable onClick={handlePrev}>
               <s-box inlineSize="24px">
@@ -308,7 +326,7 @@ function UpsellSlider() {
           </s-grid>
         </s-scroll-box>
       )}
-      {(canSlide && filteredConfig.arrowPosition === 'bottom') && (
+      {canSlide && filteredConfig.arrowPosition === "bottom" && (
         <s-stack direction="inline" justifyContent="center" alignItems="center">
           <s-clickable onClick={handlePrev}>
             <s-box inlineSize="24px">
