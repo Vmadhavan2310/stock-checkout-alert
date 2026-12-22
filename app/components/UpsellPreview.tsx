@@ -52,6 +52,11 @@ export default function UpsellPreview({
       >
         {visibleProducts.map((product, index) => {
           const compact = !isGrid;
+          const variantTitle = product.variantTitle ?? "";
+          const showVariant =
+            variantTitle !== "" &&
+            variantTitle.toLowerCase() !== "default title" &&
+            variantTitle.toLowerCase() !== product.productTitle.toLowerCase();
 
           return (
             <li
@@ -100,9 +105,11 @@ export default function UpsellPreview({
                     >
                       {product.productTitle}
                     </h4>
-                    <h6 className="truncate text-[#808080]">
-                      {product.variantTitle}
-                    </h6>
+                    {showVariant && (
+                      <h6 className="truncate text-[#808080]">
+                        {product.variantTitle}
+                      </h6>
+                    )}
                   </div>
                   <h6 className="text-[#a3f0c4]">{product.price}</h6>
                   {!compact && (

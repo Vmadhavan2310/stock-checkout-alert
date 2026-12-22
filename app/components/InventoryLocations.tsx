@@ -14,7 +14,6 @@ export function InventoryLocation({
         <h3>Fulfillment locations</h3>
         <p className="text-xs text-[#616161]">
           Inventory is checked automatically by shipping profile and destination{" "}
-          {locationTotal}
         </p>
       </div>
 
