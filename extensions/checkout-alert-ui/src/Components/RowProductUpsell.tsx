@@ -20,6 +20,9 @@ export function RowProductUpsell({
     variantTitle.toLowerCase() !== "Default Title".toLowerCase() &&
     variantTitle.toLowerCase() !== productTitle.toLowerCase();
 
+  const truncate = (text: string, max: number) =>
+    text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+
   return (
     <s-box
       background="transparent"
@@ -40,10 +43,10 @@ export function RowProductUpsell({
 
         <s-grid-item>
           <s-stack gap="small-500">
-            <s-text>{product.title}</s-text>
+            <s-text>{truncate(product.title, 36)}</s-text>
             {showVariant && (
               <s-text tone="info" type="small" color="subdued">
-                {variantTitle}
+                {truncate(variantTitle, 20)}
               </s-text>
             )}
           </s-stack>

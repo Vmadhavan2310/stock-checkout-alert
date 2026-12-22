@@ -219,8 +219,41 @@ export async function fetchProductRecommendations(
 
       return hasVariant && isAvailable;
     })
-    .slice(0, Math.max(0, maxProducts));
+    .slice(0, Math.max(0, maxProducts))
+    .map((product: any) => {
+      const variant = product.variants?.edges?.[0]?.node;
 
+      const price = variant?.price?.amount ?? "0";
+      const compareAtPrice = variant?.compareAtPrice?.amount ?? 0;
+
+      return {
+        id: product.id,
+        title: product.title,
+        availableForSale: product.availableForSale,
+
+        hasOnlyDefaultVariant: variant?.title === "Default Title",
+
+        images: product.images,
+
+        price,
+        compare_at_price: compareAtPrice,
+
+        variants: {
+          edges: variant
+            ? [
+                {
+                  node: {
+                    id: variant.id,
+                    title: variant.title,
+                    price: String(price),
+                    compare_at_price: compareAtPrice,
+                  },
+                },
+              ]
+            : [],
+        },
+      };
+    });
   return {
     recommended,
     replacedProduct,
