@@ -8,6 +8,7 @@ import type {
 } from "app/types";
 import { ProductListItem } from "./ProductListItem";
 import { LayoutPicker } from "app/routes/LayoutPicker";
+import { fallbackImage } from "app/constants";
 
 const options = [
   {
@@ -92,8 +93,8 @@ export default function SmartUpsell({
               hasOnlyDefaultVariant: product.hasOnlyDefaultVariant,
               image:
                 (typeof image === "string" ? image : image?.originalSrc) ??
-                product.images?.[0]?.originalSrc ??
-                null,
+                product.images?.[0]?.originalSrc ?? 
+                fallbackImage,
               variantId: variant.id ?? "",
               price: formatCurrency(Number(variant?.price), currencyCode),
               variantTitle: variant.title ?? "",

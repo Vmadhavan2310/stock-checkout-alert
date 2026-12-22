@@ -48,21 +48,22 @@ export function RowProductUpsell({
             )}
           </s-stack>
 
-          <s-stack paddingBlock="small-500" direction="inline" gap="small">
-            <s-text
-              tone={compare_at_price ? "success" : "auto"}
-              type="strong"
-            >
+          <s-grid
+            gridTemplateColumns="auto auto"
+            justifyContent="start"
+            alignItems="center"
+            gap="small-200"
+            paddingBlock="small-500"
+          >
+            <s-text type="strong" tone={compare_at_price ? "success" : "auto"}>
               {price}
             </s-text>
-            <s-text type="redundant" color="subdued">
-              {compare_at_price &&
-              compare_at_price !== 0 &&
-              compare_at_price !== "0"
-                ? compare_at_price
-                : ""}
-            </s-text>
-          </s-stack>
+            {compare_at_price && compare_at_price !== "0" ? (
+              <s-text type="redundant" color="subdued">
+                {compare_at_price}
+              </s-text>
+            ) : null}
+          </s-grid>
         </s-grid-item>
 
         {product.availableForSale ? (

@@ -12,7 +12,14 @@ export function SingleProductUpsell({
   const variantId = product.variants.edges[0]?.node.id;
   const productTitle = product.title;
   const productId = product.id;
-console.log(product)
+  const variantTitle = product.variants?.edges?.[0]?.node?.title;
+  const price = product.variants.edges?.[0]?.node?.price;
+  const compare_at_price = product.variants.edges?.[0]?.node?.compare_at_price;
+
+  const showVariant =
+    variantTitle.toLowerCase() !== "Default Title".toLowerCase() &&
+    variantTitle.toLowerCase() !== productTitle.toLowerCase();
+  console.log(product);
   return (
     <s-box
       background="transparent"
@@ -32,9 +39,30 @@ console.log(product)
 
         <s-grid-item>
           <s-stack gap="small-500">
-          <s-text>{product.title}</s-text>
-          <s-text>Ice</s-text>
+            <s-text>{product.title}</s-text>
+            {showVariant && (
+              <s-text tone="info" type="small" color="subdued">
+                {variantTitle}
+              </s-text>
+            )}
           </s-stack>
+
+          <s-grid
+            gridTemplateColumns="auto auto"
+            justifyContent="start"
+            alignItems="center"
+            gap="small-200"
+            paddingBlock="small-500"
+          >
+            <s-text type="strong" tone={compare_at_price ? "success" : "auto"}>
+              {price}
+            </s-text>
+            {compare_at_price && compare_at_price !== "0" ? (
+              <s-text type="redundant" color="subdued">
+                {compare_at_price}
+              </s-text>
+            ) : null}
+          </s-grid>
         </s-grid-item>
 
         <s-grid-item>
@@ -42,7 +70,9 @@ console.log(product)
             <s-button
               variant="primary"
               loading={loading}
-              onClick={() => variantId && onAdd(variantId, productTitle, productId)}
+              onClick={() =>
+                variantId && onAdd(variantId, productTitle, productId)
+              }
             >
               Add
             </s-button>
