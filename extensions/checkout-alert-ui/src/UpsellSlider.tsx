@@ -293,7 +293,7 @@ function UpsellSlider() {
             </s-text>
 
             <s-clickable onClick={handleNext}>
-              <s-box inlineSize="24px">
+              <s-box inlineSize="24px" paddingInlineStart="small-100">
                 <s-icon type="chevron-right" />
               </s-box>
             </s-clickable>
