@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { CalendarDays, Clock3 } from "lucide-react";
 import { formatRelativeTime } from "app/utils/activity-formatters";
 
@@ -47,6 +48,12 @@ export default function RecentActivity({
   nextDisabled,
   prevDisabled,
 }: RecentActivityProps) {
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
+
   const formattedActivities = activities.map((activity) => ({
     id: activity.id,
     message: activity.message,
@@ -132,8 +139,8 @@ export default function RecentActivity({
           paginate
           hasNextPage={!nextDisabled}
           hasPreviousPage={!prevDisabled}
-          onNextPage={handleNext}
-          onPreviousPage={handlePrev}
+          onNextPage={isHydrated ? handleNext : undefined}
+          onPreviousPage={isHydrated ? handlePrev : undefined}
           loading={isLoading}
         >
           <s-table-header-row>

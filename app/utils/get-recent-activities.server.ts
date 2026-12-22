@@ -1,7 +1,7 @@
 import db from "../db.server";
 
 export async function getRecentActivities(
-  shopId: string,
+  _shopId: string,
   limit: number = 5,
   page = 1,
 ) {
@@ -13,7 +13,7 @@ export async function getRecentActivities(
   const [activities, totalCount] = await Promise.all([
     db.recentActivity.findMany({
       where: {
-        shopId,
+        shopId: _shopId,
       },
       orderBy: {
         updatedAt: "desc",
@@ -24,7 +24,7 @@ export async function getRecentActivities(
 
     db.recentActivity.count({
       where: {
-        shopId: shopId,
+        shopId: _shopId,
       },
     }),
   ]);
