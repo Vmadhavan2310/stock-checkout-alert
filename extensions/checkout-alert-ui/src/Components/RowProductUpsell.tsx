@@ -26,6 +26,7 @@ export function RowProductUpsell({
       border="base"
       padding="base"
       borderRadius="base"
+      minBlockSize="108px"
     >
       <s-grid
         gridTemplateColumns="auto 1fr auto"
@@ -47,7 +48,7 @@ export function RowProductUpsell({
             )}
           </s-stack>
 
-          <s-stack paddingBlock="small" direction="inline" gap="small">
+          <s-stack paddingBlock="small-500" direction="inline" gap="small">
             <s-text
               tone={compare_at_price ? "success" : "auto"}
               type="strong"
