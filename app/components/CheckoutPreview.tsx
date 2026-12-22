@@ -9,7 +9,9 @@ export default function CheckoutPreview({
     /\{\{\s*qty\s*\}\}/gi,
     stockAlert.showExactQuantity ? String(5) : "",
   );
-  const products = previewProducts.length ? previewProducts : fallbackProductsCheckout;
+  const products = previewProducts.length
+    ? previewProducts
+    : fallbackProductsCheckout;
   return (
     <div className="mx-auto w-full rounded-xl bg-[#e7e2d4] p-3 font-[raleway] text-[#111111] sm:p-6">
       <h2 className="w-max text-xs font-semibold">
@@ -33,8 +35,9 @@ export default function CheckoutPreview({
                     <p className="text-[#8c6709]">{lowStockMessage}</p>
                   ) : (
                     <s-stack direction="inline" gap="small" alignItems="center">
-                      <s-badge tone="critical">Out of stock</s-badge>
-
+                      <div className={`${!stockAlert.allowRemove && "pt-1"}`}>
+                        <s-badge tone="critical">Out of stock</s-badge>
+                      </div>
                       {stockAlert.allowRemove && (
                         <span
                           aria-hidden="true"

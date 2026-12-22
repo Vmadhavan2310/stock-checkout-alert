@@ -190,13 +190,9 @@ export default function Index() {
 
   const handleSave = async () => {
     const {
-      upsell: { title, source, manualProducts },
+      upsell: { source, manualProducts },
     } = checkoutConfig;
 
-    if (!title.trim()) {
-      shopifyBridge.toast.show("Please enter an upsell title.");
-      return;
-    }
 
     if (source === "manual" && manualProducts.length === 0) {
       shopifyBridge.toast.show("Please select at least one manual product.");

@@ -1,11 +1,12 @@
 import { fallbackImage, fallbackProductsUpsell } from "app/constants";
 import type { UpsellPreviewProps } from "app/types";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function UpsellPreview({
   smartUpsell,
   previewProducts,
 }: UpsellPreviewProps) {
-  const title = smartUpsell.title || "You might also like";
+  const title = smartUpsell.title;
   const manualProducts = smartUpsell.manualProducts;
   const maxProducts = smartUpsell.maxProducts;
   const availableProducts = previewProducts.length
@@ -18,7 +19,16 @@ export default function UpsellPreview({
 
   return (
     <div className="mx-auto my-4 w-full rounded-xl bg-[#12161c] p-3 text-white sm:p-6">
-      <h3 className="text-base font-bold text-white">{title}</h3>
+      <div className="flex justify-between">
+        <h3 className="text-base font-bold text-white">{title}</h3>
+        {smartUpsell.arrowPosition === "top" && (
+          <div className="flex items-center">
+            <ChevronLeft className="h-4 w-4" />
+            1/2
+            <ChevronRight className="h-4 w-4" />
+          </div>
+        )}
+      </div>
       <ul className="mt-4 flex flex-col gap-4">
         {displayProducts.map((product, index) => (
           <li
@@ -59,6 +69,13 @@ export default function UpsellPreview({
           </li>
         ))}
       </ul>
+      {smartUpsell.arrowPosition === "bottom" && (
+        <div className="flex items-center justify-center pt-4">
+          <ChevronLeft className="h-4 w-4" />
+          1/2
+          <ChevronRight className="h-4 w-4" />
+        </div>
+      )}
     </div>
   );
 }
