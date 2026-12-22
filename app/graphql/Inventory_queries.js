@@ -1,22 +1,13 @@
 export const LOCATIONFETCH = `
     query ShippingLocations {
-        deliveryProfiles(first: 50) {
+        locations(first: 5) {
             nodes {
-                id
                 name
-                profileLocationGroups {
-                    locationGroup {
-                        locations(first: 100) {
-                            nodes {
-                            id
-                            name
-                            isActive
-                            fulfillsOnlineOrders
-                            }
-                        }
-                    }
-                }
+                id
             }
+        }
+        locationsCount {
+            count
         }
         shop {
             id

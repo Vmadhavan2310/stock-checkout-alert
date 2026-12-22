@@ -10,6 +10,7 @@ export default function StockAlerts({
   stockAlert,
   updateStockAlert,
   locations,
+  locationTotal
 }: StockAlertsProps) {
   const handleToggle = (key: keyof StockAlertType, value: boolean) => {
     updateStockAlert((previous) => ({ ...previous, [key]: value }));
@@ -80,7 +81,7 @@ export default function StockAlerts({
       <div className="mt-6 mb-2">
         <s-divider color="strong" />
       </div>
-      <InventoryLocation locations={locations} />
+      <InventoryLocation locations={locations} locationTotal={locationTotal}/>
       <div className="mt-6 mb-2">
         <s-divider color="strong" />
       </div>

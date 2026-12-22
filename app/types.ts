@@ -102,6 +102,7 @@ export type ToggleRowProps<T> = {
 export type StockAlertsProps = {
   stockAlert: StockAlertType;
   locations: LocationType;
+  locationTotal: number;
   updateStockAlert: (
     update: (previous: StockAlertType) => StockAlertType,
   ) => void;
@@ -135,6 +136,7 @@ export type UpsellPreviewProps = {
 
 export type InventoryLocationProps = {
   locations: LocationType;
+  locationTotal: number;
 };
 
 export type ProductListItemProps = {

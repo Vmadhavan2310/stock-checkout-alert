@@ -1,12 +1,20 @@
 import type { InventoryLocationProps } from "app/types";
 
-export function InventoryLocation({ locations }: InventoryLocationProps) {
+export function InventoryLocation({
+  locations,
+  locationTotal,
+}: InventoryLocationProps) {
+  const additionalLocationsCount = Math.max(
+    locationTotal - locations.length,
+    0,
+  );
   return (
     <div className="flex flex-col gap-2.5 pt-2">
       <div>
         <h3>Fulfillment locations</h3>
         <p className="text-xs text-[#616161]">
-          Inventory is checked automatically by shipping profile and destination
+          Inventory is checked automatically by shipping profile and destination{" "}
+          {locationTotal}
         </p>
       </div>
 
@@ -43,7 +51,7 @@ export function InventoryLocation({ locations }: InventoryLocationProps) {
           </li>
         )}
       </ul>
-
+      {additionalLocationsCount > 0 && <s-text>+{additionalLocationsCount} more locations</s-text>}
       <p className="text-sm text-gray-500 underline">
         <s-link href="shopify:admin/settings/locations" target="_blank">
           Manage locations in Shopify Settings

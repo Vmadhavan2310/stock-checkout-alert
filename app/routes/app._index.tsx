@@ -35,8 +35,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const resp = await admin.graphql(LOCATIONFETCH);
   const result = await resp.json();
   const locations =
-    result?.data?.deliveryProfiles?.nodes?.[0]?.profileLocationGroups?.[0]
-      ?.locationGroup?.locations?.nodes ?? [];
+    result?.data?.locations?.nodes ?? [];
+  const locationTotal = result?.data?.locationsCount?.count ?? locations.length;  
   const currencyCode = result?.data?.shop?.currencyCode ?? "USD";
   const shopId = result?.data?.shop?.id ?? null;
   const shopName = result?.data?.shop?.name ?? null;
@@ -50,6 +50,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const initialActivities = await getRecentActivities(shopId, 10, 1);
   return {
     locations,
+    locationTotal,
     currencyCode,
     shopId,
     shopName,
@@ -108,6 +109,7 @@ export const shouldRevalidate = ({
 export default function Index() {
   const {
     locations,
+    locationTotal,
     currencyCode,
     shopId,
     initialState,
@@ -256,6 +258,7 @@ export default function Index() {
               stockAlert={checkoutConfig.stockAlert}
               updateStockAlert={updateStockAlert}
               locations={locations}
+              locationTotal={locationTotal}
             />
             <SmartUpsell
               smartUpsell={checkoutConfig.upsell}
