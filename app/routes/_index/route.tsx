@@ -1,66 +1,52 @@
-import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { redirect, Form, useActionData, useLoaderData } from "react-router";
-
-import { login } from "../../shopify.server";
-import { loginErrorMessage } from "./error.server";
+import type { LoaderFunctionArgs } from "react-router";
+import { redirect } from "react-router";
 
 import styles from "./styles.module.css";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
+  const shop = url.searchParams.get("shop");
 
-  if (url.searchParams.get("shop")) {
-    throw redirect(`/app?${url.searchParams.toString()}`);
+  if (shop) {
+    throw redirect(`/app?shop=${encodeURIComponent(shop)}`);
   }
 
-  return { showForm: Boolean(login) };
-};
-
-export const action = async ({ request }: ActionFunctionArgs) => {
-  const errors = loginErrorMessage(await login(request));
-
-  return { errors };
+  return null;
 };
 
 export default function App() {
-  const { showForm } = useLoaderData<typeof loader>();
-  const actionData = useActionData<typeof action>();
-  const errors = actionData?.errors;
-
   return (
-    <div className={styles.index}>
-      <div className={styles.content}>
-        <h1 className={styles.heading}>A short heading about [your app]</h1>
+    <main className={styles.index}>
+      <section className={styles.content}>
+        <h1 className={styles.heading}>Stock Checkout Alert</h1>
         <p className={styles.text}>
-          A tagline about [your app] that describes your value proposition.
+          Help shoppers make informed purchase decisions at checkout and
+          surface relevant alternatives when inventory is low or unavailable.
         </p>
-        {showForm && (
-          <Form className={styles.form} method="post">
-            <label className={styles.label}>
-              <span>Shop domain</span>
-              <input className={styles.input} type="text" name="shop" />
-              <span>{errors?.shop ?? "e.g: my-shop-domain.myshopify.com"}</span>
-            </label>
-            <button className={styles.button} type="submit">
-              Log in
-            </button>
-          </Form>
-        )}
-        <ul className={styles.list}>
+        <ul className={styles.list} aria-label="App features">
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Stock alerts</strong>
+            <span>
+              Show low-stock and out-of-stock notices on cart items using your
+              Shopify inventory.
+            </span>
           </li>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Smart upsells</strong>
+            <span>
+              Suggest related, complementary, or manually selected products
+              while customers are checking out.
+            </span>
           </li>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Merchant controls</strong>
+            <span>
+              Configure inventory thresholds, alert messages, checkout layouts,
+              and product recommendations from Shopify Admin.
+            </span>
           </li>
         </ul>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
