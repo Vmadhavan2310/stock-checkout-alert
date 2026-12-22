@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 const EXTENSION_HANDLE = "checkout-alert-ui";
 const EXTENSION_TARGET = "purchase.checkout.cart-line-item.render-after";
-const CHECKOUT_EDITOR_URL = "shopify:admin/settings/checkout/editor";
 
 const BADGES = {
   notTracking: {
@@ -44,17 +43,11 @@ export default function Banner({ stockAlertActive }: BannerProps) {
 
   async function setUpHelp() {
     try {
-      // If Sidekick is unavailable, or the block is missing, open the checkout editor
-      if (isPlaced === false || !(await shopify.sidekick.isEnabled())) {
-        window.open(CHECKOUT_EDITOR_URL, "_top");
-        return;
-      }
       await shopify.sidekick.launch({
         message: "Help me configure stock alerts and Smart upsell in this app.",
       });
     } catch (error) {
       console.error("Unable to start setup:", error);
-      window.open(CHECKOUT_EDITOR_URL, "_top");
     }
   }
 
@@ -126,6 +119,17 @@ export default function Banner({ stockAlertActive }: BannerProps) {
           Warn buyers about low stock, catch empty items before they pay, and
           recommend a replacement in one tap.
         </p>
+        {badge && badge?.label === "Not tracking yet" && (
+          <s-banner heading="Checkout extension not added" tone="warning">
+            <s-stack paddingBlockStart="small-500">
+              <s-text>
+                Place it below cart line items to show low-stock and sold-out
+                alerts. To show upsell products, also add it anywhere else in
+                checkout.
+              </s-text>
+            </s-stack>
+          </s-banner>
+        )}
       </div>
 
       {/* Ask Sidekick Button */}
