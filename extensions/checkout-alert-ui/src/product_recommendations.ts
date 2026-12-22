@@ -1,12 +1,14 @@
 export type ManualUpsellProduct = {
   productId: string;
   productTitle: string;
+  hasOnlyDefaultVariant?: boolean;
   image: string | null;
   variantId: string;
   variantTitle?: string;
   isAvailable: boolean;
   inventory: number;
   price: number | string;
+  compare_at_price?: number | string;
 };
 
 export type UpsellSource = "related" | "complementary" | "manual";
@@ -23,6 +25,7 @@ export type RecommendedProduct = {
   id: string;
   title: string;
   availableForSale?: boolean;
+  hasOnlyDefaultVariant?: boolean;
   images: {
     edges: {
       node: {
@@ -34,6 +37,9 @@ export type RecommendedProduct = {
     edges: {
       node: {
         id: string;
+        title: string;
+        price: string;
+        compare_at_price: string | number;
       };
     }[];
   };
@@ -75,6 +81,15 @@ const RECOMMENDATIONS_QUERY = `
         edges {
           node {
             id
+            title
+              price {
+              amount
+              currencyCode
+            }
+            compareAtPrice {
+              amount
+              currencyCode
+            }
           }
         }
       }
@@ -142,11 +157,23 @@ export async function fetchProductRecommendations(
         id: product.productId,
         title: product.productTitle,
         availableForSale: product.isAvailable,
+        hasOnlyDefaultVariant: product.hasOnlyDefaultVariant,
+        price: product.price,
+        compare_at_price: product.compare_at_price ?? 0,
         images: {
           edges: product.image ? [{ node: { url: product.image } }] : [],
         },
         variants: {
-          edges: [{ node: { id: product.variantId } }],
+          edges: [
+            {
+              node: {
+                id: product.variantId,
+                title: product.variantTitle ?? "Default Title",
+                price: String(product.price),
+                compare_at_price: product?.compare_at_price ?? 0,
+              },
+            },
+          ],
         },
       }));
 

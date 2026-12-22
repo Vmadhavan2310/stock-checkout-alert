@@ -12,7 +12,7 @@ export function SingleProductUpsell({
   const variantId = product.variants.edges[0]?.node.id;
   const productTitle = product.title;
   const productId = product.id;
-
+console.log(product)
   return (
     <s-box
       background="transparent"
@@ -31,7 +31,10 @@ export function SingleProductUpsell({
         </s-grid-item>
 
         <s-grid-item>
+          <s-stack gap="small-500">
           <s-text>{product.title}</s-text>
+          <s-text>Ice</s-text>
+          </s-stack>
         </s-grid-item>
 
         <s-grid-item>

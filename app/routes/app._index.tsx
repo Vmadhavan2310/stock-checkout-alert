@@ -59,6 +59,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     upsellPreviewProducts,
     products: result,
     initialActivities,
+    renderTime: Date.now(),
   };
 };
 
@@ -116,6 +117,7 @@ export default function Index() {
     upsellPreviewProducts,
     checkoutPreviewProducts,
     initialActivities,
+    renderTime,
   } = useLoaderData<typeof loader>();
 
   const shopifyBridge = useAppBridge();
@@ -270,6 +272,7 @@ export default function Index() {
               handleNext={handleNext}
               handlePrev={handlePrev}
               initialActivities={initialActivities.activities}
+              renderTime={renderTime}
               nextDisabled={isLoading || page >= totalPages}
               prevDisabled={isLoading || page <= 1}
               isLoading={isLoading}

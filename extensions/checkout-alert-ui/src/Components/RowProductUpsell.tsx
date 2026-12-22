@@ -12,6 +12,13 @@ export function RowProductUpsell({
   const variantId = product.variants.edges[0]?.node.id;
   const productTitle = product.title;
   const productId = product.id;
+  const variantTitle = product.variants?.edges?.[0]?.node?.title;
+  const price = product.variants.edges?.[0]?.node?.price;
+  const compare_at_price = product.variants.edges?.[0]?.node?.compare_at_price;
+
+  const showVariant =
+    variantTitle.toLowerCase() !== "Default Title".toLowerCase() &&
+    variantTitle.toLowerCase() !== productTitle.toLowerCase();
 
   return (
     <s-box
@@ -33,6 +40,27 @@ export function RowProductUpsell({
         <s-grid-item>
           <s-stack gap="small-500">
             <s-text>{product.title}</s-text>
+            {showVariant && (
+              <s-text tone="info" type="small" color="subdued">
+                {variantTitle}
+              </s-text>
+            )}
+          </s-stack>
+
+          <s-stack paddingBlock="small" direction="inline" gap="small">
+            <s-text
+              tone={compare_at_price ? "success" : "auto"}
+              type="strong"
+            >
+              {price}
+            </s-text>
+            <s-text type="redundant" color="subdued">
+              {compare_at_price &&
+              compare_at_price !== 0 &&
+              compare_at_price !== "0"
+                ? compare_at_price
+                : ""}
+            </s-text>
           </s-stack>
         </s-grid-item>
 
@@ -41,7 +69,9 @@ export function RowProductUpsell({
             <s-button
               variant="primary"
               loading={loading}
-              onClick={() => variantId && onAdd(variantId,productTitle,productId)}
+              onClick={() =>
+                variantId && onAdd(variantId, productTitle, productId)
+              }
             >
               Add
             </s-button>

@@ -79,6 +79,8 @@ export default function SmartUpsell({
         },
       });
 
+      console.log(selectedProducts)
+
       if (!selectedProducts?.length) return;
       const parsedProducts: ManualUpsellProductType[] =
         selectedProducts.flatMap((product) =>
@@ -87,6 +89,7 @@ export default function SmartUpsell({
             return {
               productId: product.id,
               productTitle: product.title,
+              hasOnlyDefaultVariant: product.hasOnlyDefaultVariant,
               image:
                 (typeof image === "string" ? image : image?.originalSrc) ??
                 product.images?.[0]?.originalSrc ??
@@ -96,6 +99,7 @@ export default function SmartUpsell({
               variantTitle: variant.title ?? "",
               isAvailable: variant.availableForSale ?? false,
               inventory: variant.inventoryQuantity ?? 0,
+              compare_at_price: variant?.compareAtPrice ? formatCurrency(Number(variant?.compareAtPrice), currencyCode) : 0,
             };
           }),
         );

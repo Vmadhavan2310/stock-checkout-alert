@@ -11,12 +11,13 @@ type ActivityItem = {
   updatedAt: Date;
   variandId: string;
   productTitle: string;
-  productId: string;
+  productId: string | null;
 };
 
 type RecentActivityProps = {
   activities: ActivityItem[];
   initialActivities: ActivityItem[];
+  renderTime: number;
   handleNext: () => void;
   handlePrev: () => void;
   isLoading: boolean;
@@ -48,20 +49,23 @@ export default function RecentActivity({
   handleNext,
   handlePrev,
   initialActivities,
+  renderTime,
   isLoading,
   nextDisabled,
   prevDisabled,
 }: RecentActivityProps) {
-  const [isHydrated, setIsHydrated] = useState(false);
+  const [now, setNow] = useState<number | null>(null);
   const shopifyAppBridge = useAppBridge();
   useEffect(() => {
-    setIsHydrated(true);
+    setNow(Date.now());
   }, []);
+  const isHydrated = now !== null;
+  const referenceTime = now ?? renderTime;
 
   const formattedActivities = activities.map((activity) => ({
     id: activity.id,
     message: activity.message,
-    time: formatRelativeTime(activity.updatedAt),
+    time: formatRelativeTime(activity.updatedAt, referenceTime),
     event: activity.type,
     variandId: activity.variandId,
     productTitle: activity.productTitle,
@@ -71,7 +75,7 @@ export default function RecentActivity({
   const initialActivity = initialActivities.slice(0, 5).map((activity) => ({
     id: activity.id,
     message: activity.message,
-    time: formatRelativeTime(activity.updatedAt),
+    time: formatRelativeTime(activity.updatedAt, referenceTime),
     event: activity.type,
     variandId: activity.variandId,
     productTitle: activity.productTitle,
@@ -118,6 +122,7 @@ export default function RecentActivity({
         <ul className="m-0 p-0 font-['Inter',sans-serif]">
           {initialActivity.map((item, index) => {
             const isLast = index === initialActivity.length - 1;
+            const productId = item.productId;
 
             return (
               <li
@@ -142,25 +147,33 @@ export default function RecentActivity({
                 <span className="min-w-0 flex-1 text-[11px] leading-4 font-medium text-[#12161c]">
                   {item.event === "REPLACED" ? (
                     <>
-                      <s-link
-                        onClick={() =>
-                          editVariantIntent(item.productId)
-                        }
-                      >
-                        {item.productTitle}
-                      </s-link>{" "}
+                      {productId !== null ? (
+                        <s-link
+                          onClick={() =>
+                            editVariantIntent(productId)
+                          }
+                        >
+                          {item.productTitle}
+                        </s-link>
+                      ) : (
+                        item.productTitle
+                      )}{" "}
                       {item.message}
                     </>
                   ) : (
                     <>
                       {item.message}{" "}
-                      <s-link
-                        onClick={() =>
-                          editVariantIntent(item.productId)
-                        }
-                      >
-                        {item.productTitle}
-                      </s-link>
+                      {productId !== null ? (
+                        <s-link
+                          onClick={() =>
+                            editVariantIntent(productId)
+                          }
+                        >
+                          {item.productTitle}
+                        </s-link>
+                      ) : (
+                        item.productTitle
+                      )}
                     </>
                   )}
                 </span>
@@ -218,58 +231,66 @@ export default function RecentActivity({
           </s-table-header-row>
 
           <s-table-body>
-            {formattedActivities.map((activity, index) => (
-              <s-table-row key={activity.id}>
-                <s-table-cell>
-                  <s-stack direction="inline">
-                    <s-text>{activity.time}</s-text>
-                  </s-stack>
-                </s-table-cell>
-                <s-table-cell>
-                  <s-stack
-                    direction="inline"
-                    background={index % 2 ? "subdued" : "strong"}
-                    paddingBlock="small-400"
-                    paddingInline="small"
-                  >
-                    {activity.event === "REPLACED" ? (
-                      <s-stack direction="inline" gap="small-500">
-                        <s-link
-                          onClick={() =>
-                            editVariantIntent(
-                              activity.productId,
-                            )
-                          }
-                        >
-                          {activity.productTitle}
-                        </s-link>{" "}
-                        {activity.message}
-                      </s-stack>
-                    ) : (
-                      <s-stack direction="inline" gap="small-500">
-                        {activity.message}{" "}
-                        <s-link
-                          onClick={() =>
-                            editVariantIntent(
-                              activity.productId,
-                            )
-                          }
-                        >
-                          {activity.productTitle}
-                        </s-link>
-                      </s-stack>
-                    )}{" "}
-                  </s-stack>
-                </s-table-cell>
-                <s-table-cell>
-                  <s-stack direction="inline" justifyContent="center">
-                    <s-badge tone={getActivityDetails(activity.event)?.tone}>
-                      {getActivityDetails(activity.event).event}
-                    </s-badge>
-                  </s-stack>
-                </s-table-cell>
-              </s-table-row>
-            ))}
+            {formattedActivities.map((activity, index) => {
+              const productId = activity.productId;
+
+              return (
+                <s-table-row key={activity.id}>
+                  <s-table-cell>
+                    <s-stack direction="inline">
+                      <s-text>{activity.time}</s-text>
+                    </s-stack>
+                  </s-table-cell>
+                  <s-table-cell>
+                    <s-stack
+                      direction="inline"
+                      background={index % 2 ? "subdued" : "strong"}
+                      paddingBlock="small-400"
+                      paddingInline="small"
+                    >
+                      {activity.event === "REPLACED" ? (
+                        <s-stack direction="inline" gap="small-500">
+                          {productId !== null ? (
+                            <s-link
+                              onClick={() =>
+                                editVariantIntent(productId)
+                              }
+                            >
+                              {activity.productTitle}
+                            </s-link>
+                          ) : (
+                            activity.productTitle
+                          )}{" "}
+                          {activity.message}
+                        </s-stack>
+                      ) : (
+                        <s-stack direction="inline" gap="small-500">
+                          {activity.message}{" "}
+                          {productId !== null ? (
+                            <s-link
+                              onClick={() =>
+                                editVariantIntent(productId)
+                              }
+                            >
+                              {activity.productTitle}
+                            </s-link>
+                          ) : (
+                            activity.productTitle
+                          )}
+                        </s-stack>
+                      )}{" "}
+                    </s-stack>
+                  </s-table-cell>
+                  <s-table-cell>
+                    <s-stack direction="inline" justifyContent="center">
+                      <s-badge tone={getActivityDetails(activity.event)?.tone}>
+                        {getActivityDetails(activity.event).event}
+                      </s-badge>
+                    </s-stack>
+                  </s-table-cell>
+                </s-table-row>
+              );
+            })}
           </s-table-body>
         </s-table>
         <s-button

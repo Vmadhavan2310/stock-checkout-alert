@@ -11,8 +11,8 @@ type Activity = {
   replacedTitle?: string;
 };
 
-export function formatRelativeTime(date: string | Date) {
-  const diff = Math.max(0, Date.now() - new Date(date).getTime());
+export function formatRelativeTime(date: string | Date, now = Date.now()) {
+  const diff = Math.max(0, now - new Date(date).getTime());
 
   const minutes = Math.floor(diff / 60000);
 

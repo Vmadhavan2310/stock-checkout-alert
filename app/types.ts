@@ -9,12 +9,14 @@ export type StockAlertType = {
 export type ManualUpsellProductType = {
   productId: string;
   productTitle: string;
+  hasOnlyDefaultVariant: boolean;
   image: string | null;
   variantId: string;
   variantTitle?: string;
   isAvailable: boolean;
   inventory: number;
   price: number | string;
+  compare_at_price: number | string;
 };
 
 export type SmartUpsellType = {

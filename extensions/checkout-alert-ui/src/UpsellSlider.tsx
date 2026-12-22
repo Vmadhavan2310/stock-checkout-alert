@@ -32,12 +32,14 @@ type UpsellConfig = {
   manualProducts: {
     productId: string;
     productTitle: string;
+    hasOnlyDefaultVariant: boolean;
     image: string | null;
     variantId: string;
     variantTitle?: string;
     isAvailable: boolean;
     inventory: number;
     price: number | string;
+    compare_at_price: number | string;
   }[];
   hideUnavailable: boolean;
   removeAfterAdd: boolean;
@@ -236,6 +238,8 @@ function UpsellSlider() {
             hideUnavailable,
             maxProducts,
           });
+          console.log(manualProducts, 'manualProducts')
+          console.log(recommended, 'recommended')
 
         if (replacedProduct && Object.keys(replacedProduct).length) {
           setOutOfStockProducts({ recommendationType, replacedProduct });
