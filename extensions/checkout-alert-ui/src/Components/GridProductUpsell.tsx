@@ -7,10 +7,11 @@ export function GridProductUpsell({
 }: {
   product: RecommendedProduct;
   loading: boolean;
-  onAdd: (variantId: string, productTitle: string) => void;
+  onAdd: (variantId: string, productTitle: string, productId?: string) => void;
 }) {
   const variantId = product.variants.edges[0]?.node.id;
   const productTitle = product.title;
+  const productId = product.id;
 
   return (
     <s-box
@@ -54,7 +55,7 @@ export function GridProductUpsell({
           <s-button
             inlineSize="fill"
             variant="primary"
-            onClick={() => onAdd(variantId, productTitle)}
+            onClick={() => onAdd(variantId, productTitle, productId)}
             loading={loading}
           >
             Add

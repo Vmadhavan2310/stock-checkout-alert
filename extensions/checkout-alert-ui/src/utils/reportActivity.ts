@@ -9,6 +9,7 @@ export type ActivityPayload = {
   replacedId?: string; // REPLACED only: the sold-out variant (Y)
   replacedTitle?: string;
   upsell_type?: RecommendationType;
+  productId?: string;
 };
 
 /** Fire-and-forget: never blocks or breaks the checkout UI. */

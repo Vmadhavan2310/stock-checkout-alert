@@ -53,6 +53,7 @@ function Index() {
     variantId,
     productTitle,
     sessionToken,
+    productId
   );
 
   if (isZeroAlert) {

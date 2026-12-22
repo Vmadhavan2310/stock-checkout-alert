@@ -7,10 +7,11 @@ export function SingleProductUpsell({
 }: {
   product: RecommendedProduct;
   loading: boolean;
-  onAdd: (variantId: string, productTitle: string) => void;
+  onAdd: (variantId: string, productTitle: string, productId: string) => void;
 }) {
   const variantId = product.variants.edges[0]?.node.id;
   const productTitle = product.title;
+  const productId = product.id;
 
   return (
     <s-box
@@ -38,7 +39,7 @@ export function SingleProductUpsell({
             <s-button
               variant="primary"
               loading={loading}
-              onClick={() => variantId && onAdd(variantId, productTitle)}
+              onClick={() => variantId && onAdd(variantId, productTitle, productId)}
             >
               Add
             </s-button>

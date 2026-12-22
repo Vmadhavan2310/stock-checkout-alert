@@ -12,11 +12,12 @@ export function useReportAlertActivity(
   variantId: string,
   productTitle: string,
   sessionToken: SessionToken,
+  productId: string
 ) {
   useEffect(() => {
     if (!alertType) return;
 
-    reportActivity(sessionToken, { type: alertType, variantId, productTitle });
+    reportActivity(sessionToken, { type: alertType, variantId, productTitle, productId });
     // productTitle intentionally omitted: a title change shouldn't re-report
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alertType, variantId, sessionToken]);

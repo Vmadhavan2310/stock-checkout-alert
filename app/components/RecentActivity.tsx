@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, Clock3 } from "lucide-react";
 import { formatRelativeTime } from "app/utils/activity-formatters";
+import { useAppBridge } from "@shopify/app-bridge-react";
 
 type ActivityItem = {
   id: string;
@@ -8,6 +9,9 @@ type ActivityItem = {
   message: string;
   createdAt: Date;
   updatedAt: Date;
+  variandId: string;
+  productTitle: string;
+  productId: string;
 };
 
 type RecentActivityProps = {
@@ -49,7 +53,7 @@ export default function RecentActivity({
   prevDisabled,
 }: RecentActivityProps) {
   const [isHydrated, setIsHydrated] = useState(false);
-
+  const shopifyAppBridge = useAppBridge();
   useEffect(() => {
     setIsHydrated(true);
   }, []);
@@ -59,14 +63,43 @@ export default function RecentActivity({
     message: activity.message,
     time: formatRelativeTime(activity.updatedAt),
     event: activity.type,
+    variandId: activity.variandId,
+    productTitle: activity.productTitle,
+    productId: activity.productId,
   }));
 
   const initialActivity = initialActivities.slice(0, 5).map((activity) => ({
     id: activity.id,
     message: activity.message,
     time: formatRelativeTime(activity.updatedAt),
+    event: activity.type,
+    variandId: activity.variandId,
+    productTitle: activity.productTitle,
+    productId: activity.productId,
   }));
+  const editVariantIntent = async (productId: string) => {
+    try {
+      if (!shopifyAppBridge.intents?.invoke) {
+        console.error("Intents API is unavailable");
+        return;
+      }
 
+      const activity = await shopifyAppBridge.intents.invoke(
+        "edit:shopify/Product",
+        {
+          value: productId,        },
+      );
+
+      const response = await activity.complete;
+      console.log("Variant intent completed:", response);
+
+      if (response?.code === "error") {
+        console.error("Variant intent error:", response.message);
+      }
+    } catch (error) {
+      console.error("Failed to invoke variant intent:", error);
+    }
+  };
   return (
     <s-section>
       <div className="flex items-center justify-between gap-4 pb-4">
@@ -107,7 +140,29 @@ export default function RecentActivity({
                   {item.time}
                 </span>
                 <span className="min-w-0 flex-1 text-[11px] leading-4 font-medium text-[#12161c]">
-                  {item.message}
+                  {item.event === "REPLACED" ? (
+                    <>
+                      <s-link
+                        onClick={() =>
+                          editVariantIntent(item.productId)
+                        }
+                      >
+                        {item.productTitle}
+                      </s-link>{" "}
+                      {item.message}
+                    </>
+                  ) : (
+                    <>
+                      {item.message}{" "}
+                      <s-link
+                        onClick={() =>
+                          editVariantIntent(item.productId)
+                        }
+                      >
+                        {item.productTitle}
+                      </s-link>
+                    </>
+                  )}
                 </span>
               </li>
             );
@@ -177,14 +232,40 @@ export default function RecentActivity({
                     paddingBlock="small-400"
                     paddingInline="small"
                   >
-                    <s-text>{activity.message}</s-text>
+                    {activity.event === "REPLACED" ? (
+                      <s-stack direction="inline" gap="small-500">
+                        <s-link
+                          onClick={() =>
+                            editVariantIntent(
+                              activity.productId,
+                            )
+                          }
+                        >
+                          {activity.productTitle}
+                        </s-link>{" "}
+                        {activity.message}
+                      </s-stack>
+                    ) : (
+                      <s-stack direction="inline" gap="small-500">
+                        {activity.message}{" "}
+                        <s-link
+                          onClick={() =>
+                            editVariantIntent(
+                              activity.productId,
+                            )
+                          }
+                        >
+                          {activity.productTitle}
+                        </s-link>
+                      </s-stack>
+                    )}{" "}
                   </s-stack>
                 </s-table-cell>
                 <s-table-cell>
                   <s-stack direction="inline" justifyContent="center">
-                  <s-badge tone={getActivityDetails(activity.event)?.tone}>
-                    {getActivityDetails(activity.event).event}
-                  </s-badge>
+                    <s-badge tone={getActivityDetails(activity.event)?.tone}>
+                      {getActivityDetails(activity.event).event}
+                    </s-badge>
                   </s-stack>
                 </s-table-cell>
               </s-table-row>

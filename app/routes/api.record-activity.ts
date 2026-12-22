@@ -21,7 +21,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
     const body = (await request.json()) as Partial<ActivityPayload>;
 
-    if (!body?.type || !body?.variantId || !body?.productTitle) {
+    if (!body?.type || !body?.variantId || !body?.productTitle || !body?.productId) {
       return cors(
         Response.json(
           {
@@ -57,6 +57,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       replacedId: body.replacedId,
       replacedTitle: clip(body.replacedTitle),
       upsell_type: body.upsell_type,
+      productId: body.productId
     });
 
     return cors(Response.json({ ok: true, activity }, { status: 200 }));

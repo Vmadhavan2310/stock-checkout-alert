@@ -34,18 +34,18 @@ export async function getRecentActivities(
 
     switch (activity.type) {
       case "LOW_STOCK":
-        message = `Low Stock alert shown for "${activity.productTitle}"`;
+        message = `Low Stock alert shown for `;
         break;
 
       case "ZERO_STOCK":
-        message = `Sold Out alert shown for "${activity.productTitle}"`;
+        message = `Sold Out alert shown for `;
         break;
 
       case "REPLACED": {
         const upsellType =
           activity.upsell_type === "none" ? "Unknown" : activity.upsell_type;
 
-        message = `"${activity.productTitle}" added from upsell (${upsellType})`;
+        message = ` added from upsell (${upsellType})`;
         break;
       }
     }
@@ -57,6 +57,9 @@ export async function getRecentActivities(
       createdAt: activity.createdAt,
       updatedAt: activity.updatedAt,
       event: activity.type,
+      variandId: activity.variantId,
+      productTitle: activity.productTitle,
+      productId: activity.productId
     };
   });
 

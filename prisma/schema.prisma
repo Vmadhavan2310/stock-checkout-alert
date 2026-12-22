@@ -75,6 +75,7 @@ model RecentActivity {
   shopName      String
   type          ActivityType
   upsell_type   UpsellType  @default(none)
+  productId     String?
   variantId     String
   productTitle  String
   replacedId    String       @default("")

@@ -9,6 +9,7 @@ export type ActivityPayload = {
   replacedId?: string; // optional: the sold-out variant (Y)
   replacedTitle?: string; // optional
   upsell_type?: RecommendationType; // optional
+  productId?: string;
 };
 
 export async function recordActivity(
@@ -21,6 +22,7 @@ export async function recordActivity(
   const replacedId = isReplaced ? (payload.replacedId ?? "") : "";
   const replacedTitle = isReplaced ? (payload.replacedTitle ?? "") : "";
   const upsell_type = isReplaced ? (payload.upsell_type ?? "none") : "none";
+  const productId = payload?.productId ?? ''
 
   return await db.recentActivity.upsert({
     where: {
@@ -41,6 +43,7 @@ export async function recordActivity(
       replacedId,
       replacedTitle,
       upsell_type,
+      productId
     },
 
     update: {
@@ -48,6 +51,7 @@ export async function recordActivity(
       replacedTitle,
       upsell_type,
       updatedAt: new Date(),
+      productId
     },
   });
 }

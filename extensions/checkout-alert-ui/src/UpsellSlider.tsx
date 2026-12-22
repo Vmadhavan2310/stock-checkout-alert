@@ -171,7 +171,7 @@ function UpsellSlider() {
   );
 
   const handleATC = useCallback(
-    async (variantId: string, productTitle?: string) => {
+    async (variantId: string, productTitle?: string, productId?: string) => {
       setLoadingVariantId(variantId);
       try {
         const result = await applyCartLinesChange({
@@ -196,6 +196,7 @@ function UpsellSlider() {
           upsell_type: outOfStockProducts?.recommendationType ?? "manual",
           ...outOfStockProducts?.replacedProduct,
           type: "REPLACED",
+          productId
         };
         reportActivity(sessionToken, payload);
       } catch (error) {
