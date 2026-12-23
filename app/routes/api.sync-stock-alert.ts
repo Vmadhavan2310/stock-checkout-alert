@@ -1,96 +1,94 @@
+import type { ActionFunctionArgs } from "react-router";
+import { defaultConfig } from "app/constants";
 import { VARIANTPROFILESTOCK } from "app/graphql/Inventory_queries";
-import { authenticate, unauthenticated } from "app/shopify.server";
-import { updateInventoryStockAlert } from "app/utils/inventory-helpers.server";
-import db from "../db.server";
+import { unauthenticated } from "app/shopify.server";
+import {
+  canSellOut,
+  clearStockAlert,
+  updateInventoryStockAlert,
+} from "app/utils/inventory-helpers.server";
 import {
   getActiveProfileLocationIds,
   getTotalProfileAvailableQuantity,
 } from "app/utils/stock-alert.utils";
-import { StockProfileData } from "extensions/checkout-alert-ui/src/types";
-import { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import type { StockProfileData } from "extensions/checkout-alert-ui/src/types";
+import db from "../db.server";
+import {
+  authenticateCheckout,
+  isGid,
+  preflightOnlyLoader,
+} from "../utils/checkout-auth.server";
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
-  if (request.method !== "OPTIONS") {
-    return new Response(null, { status: 405 });
-  }
-
-  return new Response(null, {
-    status: 204,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Authorization, Content-Type",
-      "Access-Control-Max-Age": "7200",
-    },
-  });
-};
+export const loader = preflightOnlyLoader;
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { cors, sessionToken } = await authenticate.public.checkout(request);
-  const { variantId, threshold } = await request.json();
+  const { cors, shopName } = await authenticateCheckout(request);
 
-  if (!variantId || !threshold) {
+  if (request.method !== "POST") {
     return cors(
-      Response.json(
-        { error: "Variant ID or Threshold is missed" },
-        { status: 400 },
-      ),
+      Response.json({ error: "Method not allowed" }, { status: 405 }),
     );
   }
 
-  const dest = sessionToken.dest;
+  const body = await request.json().catch(() => null);
+  const variantId = body?.variantId;
 
-  const shopName = new URL(dest.includes("://") ? dest : `https://${dest}`)
-    .host;
-
-  const { admin } = await unauthenticated.admin(shopName);
-
-  const resp = await admin.graphql(VARIANTPROFILESTOCK, {
-    variables: {
-      variantId,
-    },
-  });
-
-  const result = await resp.json();
-  const fetchedData: StockProfileData = result.data ?? null;
-  const locationIds = getActiveProfileLocationIds(fetchedData);
-  const inventoryQty = getTotalProfileAvailableQuantity(
-    fetchedData,
-    locationIds,
-  );
-
-  const stockAlertData = {
-    shopId: fetchedData?.shop?.id ?? null,
-    shopName,
-    variantId,
-    productId: fetchedData?.productVariant?.id ?? null,
-    inventoryItemId: fetchedData?.productVariant?.inventoryItem?.id ?? null,
-    inventoryQty,
-    lowStockThreshold: threshold,
-    updatedAt: new Date(),
-  };
+  if (!isGid(variantId, "ProductVariant")) {
+    return cors(
+      Response.json({ error: "A valid variant ID is required" }, { status: 400 }),
+    );
+  }
 
   try {
-    const dbResult = await updateInventoryStockAlert(db, stockAlertData);
+    const { admin } = await unauthenticated.admin(shopName);
+    const resp = await admin.graphql(VARIANTPROFILESTOCK, {
+      variables: { variantId },
+    });
+    const data = (await resp.json()).data as StockProfileData | undefined;
 
-    return cors(
-      Response.json({
-        success: true,
-        message: "Stock alert updated successfully",
-        data: dbResult,
-      }),
+    if (!data?.productVariant) {
+      return cors(
+        Response.json({ error: "Variant not found" }, { status: 404 }),
+      );
+    }
+
+    const { inventoryItem, inventoryPolicy, product } = data.productVariant;
+    const locationIds = getActiveProfileLocationIds(data);
+
+    // Without a location to count, 0 would mean "unknown", not "sold out"
+    if (
+      !canSellOut(inventoryItem.tracked, inventoryPolicy) ||
+      locationIds.length === 0
+    ) {
+      await clearStockAlert(db, data.shop.id, variantId);
+      return cors(Response.json({ success: true }));
+    }
+
+    // The threshold comes from the merchant's saved settings, never the buyer.
+    const savedThreshold = Number(
+      data.shop.metafield?.jsonValue?.stockAlert?.lowStockThreshold,
     );
+    const lowStockThreshold =
+      savedThreshold > 0
+        ? savedThreshold
+        : defaultConfig.stockAlert.lowStockThreshold;
+
+    await updateInventoryStockAlert(db, {
+      shopId: data.shop.id,
+      shopName,
+      variantId,
+      productId: product.id,
+      inventoryItemId: inventoryItem.id,
+      inventoryQty: getTotalProfileAvailableQuantity(data, locationIds),
+      lowStockThreshold,
+      updatedAt: new Date(),
+    });
+
+    return cors(Response.json({ success: true }));
   } catch (error) {
     console.error("Failed to update stock alert:", error);
-
     return cors(
-      Response.json(
-        {
-          success: false,
-          message: "Failed to update stock alert",
-        },
-        { status: 500 },
-      ),
+      Response.json({ error: "Failed to update stock alert" }, { status: 500 }),
     );
   }
 };

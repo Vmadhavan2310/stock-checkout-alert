@@ -250,6 +250,22 @@ export default function SmartUpsell({
       {smartUpsell.source === "manual" && (
         <>
           <p className="mt-2">{activeOption?.description}</p>
+          <div className="mt-4">
+            <s-select
+              label="When to show"
+              value={smartUpsell.manualDisplay ?? "soldOut"}
+              onChange={(e) => {
+                const manualDisplay =
+                  e.currentTarget.value === "always" ? "always" : "soldOut";
+                updateSmartUpsell((prev) => ({ ...prev, manualDisplay }));
+              }}
+            >
+              <s-option value="soldOut">
+                Only when a cart item is sold out
+              </s-option>
+              <s-option value="always">Always</s-option>
+            </s-select>
+          </div>
           <div className="my-4">
             <div className="flex gap-4">
               <button

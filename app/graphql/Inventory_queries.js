@@ -48,6 +48,14 @@ export const LOCATIONFETCH = `
     }
 `;
 
+export const SHOPID = `
+    query CurrentShopId {
+        shop {
+            id
+        }
+    }
+`;
+
 export const SETCONFIGMETAFIELD = `
     mutation SaveCheckoutConfig($ownerId: ID!, $value: String!) {
         metafieldsSet(
@@ -138,6 +146,9 @@ export const VARIANTPROFILESTOCK = `
     query VariantProfileStock($variantId: ID!) {
         shop {
             id
+            metafield(namespace: "$app", key: "checkout_config") {
+                jsonValue
+            }
         }
         productVariant(id: $variantId) {
             id

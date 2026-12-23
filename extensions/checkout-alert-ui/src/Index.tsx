@@ -1,18 +1,27 @@
 import "@shopify/ui-extensions/preact";
 import { render } from "preact";
+import { useState } from "preact/hooks";
 import { useCheckoutConfig } from "./hooks/useCheckoutConfig";
 import { useInventoryAlert } from "./hooks/useInventoryAlert";
 import { useReportAlertActivity } from "./hooks/useReportAlertActivity";
 import { useStockThresholdSync } from "./hooks/useStockThresholdSync";
 import { useZeroProductsSync } from "./hooks/useZeroProductsSync";
+import { removeVariant } from "./utils/cartLines";
 
 export default () => {
   render(<Index />, document.body);
 };
 
 function Index() {
-  const { target, applyCartLinesChange, appMetafields, storage, sessionToken } =
-    shopify;
+  const {
+    target,
+    lines,
+    applyCartLinesChange,
+    appMetafields,
+    storage,
+    sessionToken,
+  } = shopify;
+  const [removal, setRemoval] = useState<"idle" | "pending" | "failed">("idle");
   const line = target.value;
 
   const variantId = line.merchandise.id;
@@ -22,20 +31,23 @@ function Index() {
   const { stockAlert: stockConfig } = useCheckoutConfig(appMetafields);
   const inventoryAlert = useInventoryAlert(variantId, sessionToken);
 
-  useZeroProductsSync(storage, productId, inventoryAlert.isZeroInventory);
+  useZeroProductsSync(storage, variantId, inventoryAlert.isZeroInventory);
   useStockThresholdSync(variantId, stockConfig.lowStockThreshold, sessionToken);
 
   const handleRemove = async () => {
     if (!stockConfig.allowRemove) return;
 
+    setRemoval("pending");
     try {
-      await applyCartLinesChange({
-        id: line.id,
-        type: "removeCartLine",
-        quantity: line.quantity,
-      });
+      const removed = await removeVariant(
+        applyCartLinesChange,
+        () => lines.value ?? [],
+        variantId,
+      );
+      setRemoval(removed ? "idle" : "failed");
     } catch (error) {
       console.error("Remove line failed:", error);
+      setRemoval("failed");
     }
   };
 
@@ -68,11 +80,15 @@ function Index() {
         {stockConfig.allowRemove && (
           <s-button
             variant="secondary"
+            loading={removal === "pending"}
             accessibilityLabel={`Remove ${productTitle} from cart`}
             onClick={handleRemove}
           >
             Remove
           </s-button>
+        )}
+        {removal === "failed" && (
+          <s-text tone="critical">Could not remove. Please try again.</s-text>
         )}
       </s-stack>
     );

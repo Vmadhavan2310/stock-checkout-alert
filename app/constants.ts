@@ -18,6 +18,7 @@ export const defaultConfig: CheckoutConfigType = {
     source: "related",
     fallbackToRelated: true,
     manualProducts: [],
+    manualDisplay: "soldOut",
     hideUnavailable: false,
     removeAfterAdd: true,
     layout: "row",

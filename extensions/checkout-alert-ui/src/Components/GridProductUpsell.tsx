@@ -1,15 +1,14 @@
 import { RecommendedProduct } from "../product_recommendations";
-
-// Handles numbers and formatted strings like "₹2,629.95"
-const toNumber = (value: unknown) =>
-  Number(String(value ?? "").replace(/[^\d.]/g, ""));
+import { clampLines } from "../utils/text";
 
 export function GridProductUpsell({
   product,
+  charsPerLine,
   loading,
   onAdd,
 }: {
   product: RecommendedProduct;
+  charsPerLine: number;
   loading: boolean;
   onAdd: (variantId: string, productTitle: string, productId?: string) => void;
 }) {
@@ -23,11 +22,8 @@ export function GridProductUpsell({
     variantTitle.toLowerCase() !== "default title" &&
     variantTitle.toLowerCase() !== product.title.toLowerCase();
 
-  const onSale = toNumber(compareAt) > toNumber(price);
+  const onSale = Boolean(compareAt);
   const available = product.availableForSale && Boolean(variant);
-
-  const truncate = (text: string, max: number) =>
-  text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 
   return (
     <s-box border="base" borderRadius="base" padding="small">
@@ -49,11 +45,11 @@ export function GridProductUpsell({
         <s-box minBlockSize="80px">
           <s-stack gap="small-500" justifyContent="center" alignItems="center">
             <s-stack justifyContent="center" alignContent="center">
-              <s-paragraph textAlign="center">  {truncate(product.title, 36)}</s-paragraph>{" "}
+              <s-paragraph textAlign="center">  {clampLines(product.title, charsPerLine, 2)}</s-paragraph>{" "}
             </s-stack>
             {showVariant && (
               <s-text type="small" color="subdued">
-                    {truncate(variantTitle, 20)}
+                    {clampLines(variantTitle, charsPerLine)}
               </s-text>
             )}
             <s-stack direction="inline" gap="small-200" justifyContent="center" alignContent="center">

@@ -44,6 +44,23 @@ const getActivityDetails = (type: ActivityItem["type"]) => {
   return config[type];
 };
 
+// Keeps each entry of the home list on one line; the modal shows full titles
+const TITLE_LENGTHS = {
+  HOME_TITLE_LENGTH: 32,
+  VIEW_TITLE_LENGTH: 60,
+} as const;
+
+type LengthType = keyof typeof TITLE_LENGTHS;
+
+const truncateTitle = (title: string, lengthType: LengthType): string => {
+  const maxLength = TITLE_LENGTHS[lengthType];
+
+  return title.length > maxLength
+    ? `${title.slice(0, maxLength - 1).trimEnd()}…`
+    : title;
+};
+
+
 export default function RecentActivity({
   activities,
   handleNext,
@@ -123,6 +140,7 @@ export default function RecentActivity({
           {initialActivity.map((item, index) => {
             const isLast = index === initialActivity.length - 1;
             const productId = item.productId;
+            const shortTitle = truncateTitle(item.productTitle, 'HOME_TITLE_LENGTH');
 
             return (
               <li
@@ -144,19 +162,23 @@ export default function RecentActivity({
                 <span className="w-[72px] flex-none text-xs text-[#5b6068]">
                   {item.time}
                 </span>
-                <span className="min-w-0 flex-1 text-[11px] leading-4 font-medium text-[#12161c]">
+                <span
+                  title={item.productTitle}
+                  className="min-w-0 flex-1 text-[11px] leading-4 font-medium text-[#12161c]"
+                >
                   {item.event === "REPLACED" ? (
                     <>
                       {productId !== null ? (
                         <s-link
+                          accessibilityLabel={item.productTitle}
                           onClick={() =>
                             editVariantIntent(productId)
                           }
                         >
-                          {item.productTitle}
+                          {shortTitle}
                         </s-link>
                       ) : (
-                        item.productTitle
+                        shortTitle
                       )}{" "}
                       {item.message}
                     </>
@@ -165,14 +187,15 @@ export default function RecentActivity({
                       {item.message}{" "}
                       {productId !== null ? (
                         <s-link
+                          accessibilityLabel={item.productTitle}
                           onClick={() =>
                             editVariantIntent(productId)
                           }
                         >
-                          {item.productTitle}
+                          {shortTitle}
                         </s-link>
                       ) : (
-                        item.productTitle
+                        shortTitle
                       )}
                     </>
                   )}
@@ -256,10 +279,10 @@ export default function RecentActivity({
                                 editVariantIntent(productId)
                               }
                             >
-                              {activity.productTitle}
+                              {truncateTitle(activity.productTitle, 'VIEW_TITLE_LENGTH')}
                             </s-link>
                           ) : (
-                            activity.productTitle
+                            truncateTitle(activity.productTitle, 'VIEW_TITLE_LENGTH')
                           )}{" "}
                           {activity.message}
                         </s-stack>
@@ -272,10 +295,10 @@ export default function RecentActivity({
                                 editVariantIntent(productId)
                               }
                             >
-                              {activity.productTitle}
+                              {truncateTitle(activity.productTitle, 'VIEW_TITLE_LENGTH')}
                             </s-link>
                           ) : (
-                            activity.productTitle
+                            truncateTitle(activity.productTitle, 'VIEW_TITLE_LENGTH')
                           )}
                         </s-stack>
                       )}{" "}

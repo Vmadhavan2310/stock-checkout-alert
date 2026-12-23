@@ -1,11 +1,14 @@
 import { RecommendedProduct } from "../product_recommendations";
+import { clampLines } from "../utils/text";
 
 export function RowProductUpsell({
   product,
+  charsPerLine,
   loading,
   onAdd,
 }: {
   product: RecommendedProduct;
+  charsPerLine: number;
   loading: boolean;
   onAdd: (variantId: string, productTitle?: string, productId?: string) => void;
 }) {
@@ -20,9 +23,6 @@ export function RowProductUpsell({
     variantTitle.toLowerCase() !== "Default Title".toLowerCase() &&
     variantTitle.toLowerCase() !== productTitle.toLowerCase();
 
-  const truncate = (text: string, max: number) =>
-    text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-
   return (
     <s-box
       background="transparent"
@@ -32,7 +32,7 @@ export function RowProductUpsell({
       minBlockSize="108px"
     >
       <s-grid
-        gridTemplateColumns="auto 1fr auto"
+        gridTemplateColumns="auto minmax(0, 1fr) auto"
         gap="base"
         alignItems="center"
         justifyContent="start"
@@ -41,19 +41,18 @@ export function RowProductUpsell({
           <s-product-thumbnail src={product.images?.edges[0]?.node?.url} />
         </s-grid-item>
 
-        <s-grid-item>
+        <s-grid-item overflow="hidden">
           <s-stack gap="small-500">
-            <s-text>{truncate(product.title, 36)}</s-text>
+            <s-text>{clampLines(product.title, charsPerLine, 2)}</s-text>
             {showVariant && (
               <s-text tone="info" type="small" color="subdued">
-                {truncate(variantTitle, 20)}
+                {clampLines(variantTitle, charsPerLine)}
               </s-text>
             )}
           </s-stack>
 
-          <s-grid
-            gridTemplateColumns="auto auto"
-            justifyContent="start"
+          <s-stack
+            direction="inline"
             alignItems="center"
             gap="small-200"
             paddingBlock="small-500"
@@ -66,13 +65,14 @@ export function RowProductUpsell({
                 {compare_at_price}
               </s-text>
             ) : null}
-          </s-grid>
+          </s-stack>
         </s-grid-item>
 
         {product.availableForSale ? (
           <s-grid-item>
             <s-button
               variant="primary"
+              accessibilityLabel={`Add ${productTitle}`}
               loading={loading}
               onClick={() =>
                 variantId && onAdd(variantId, productTitle, productId)

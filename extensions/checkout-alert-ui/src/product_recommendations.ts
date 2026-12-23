@@ -11,6 +11,14 @@ export type ManualUpsellProduct = {
   compare_at_price?: number | string;
 };
 
+export type CartLine = (typeof shopify.lines.value)[number];
+
+export type SoldOutItem = {
+  variantId: string;
+  productId: string;
+  title: string;
+};
+
 export type UpsellSource = "related" | "complementary" | "manual";
 
 export type UpsellOptions = {
@@ -57,6 +65,10 @@ export type EnrichedRecommendedProduct = {
   replacedProduct: ReplacedProductInfo | null;
   recommendationType: RecommendationType;
 };
+
+// Handles numbers and formatted strings like "$2,629.95"
+const toNumber = (value: unknown) =>
+  Number(String(value ?? "").replace(/[^\d.]/g, ""));
 
 const RECOMMENDATIONS_QUERY = `
   query Recommendations(
@@ -119,7 +131,7 @@ const fetchRecommendationsByIntent = async (
 
 export async function fetchProductRecommendations(
   query: typeof shopify.query,
-  productList: string[],
+  soldOutItem: SoldOutItem | null,
   options: UpsellOptions,
 ): Promise<EnrichedRecommendedProduct> {
   const {
@@ -129,20 +141,12 @@ export async function fetchProductRecommendations(
     hideUnavailable,
     maxProducts,
   } = options;
-  const {
-    lines: { value: cartLines },
-  } = shopify;
+  const productId = soldOutItem?.productId;
 
-  const productId = productList?.[0];
-
-  const zeroStockProduct = productId
-    ? cartLines.find((line) => line.merchandise.product.id === productId)
-    : undefined;
-
-  const replacedProduct: ReplacedProductInfo | null = zeroStockProduct
+  const replacedProduct: ReplacedProductInfo | null = soldOutItem
     ? {
-        replacedId: zeroStockProduct.merchandise.product.id,
-        replacedTitle: zeroStockProduct.merchandise.title,
+        replacedId: soldOutItem.productId,
+        replacedTitle: soldOutItem.title,
       }
     : null;
 
@@ -154,12 +158,20 @@ export async function fetchProductRecommendations(
       .filter((product) => !hideUnavailable || product.isAvailable)
       .slice(0, maxProducts)
       .map((product) => ({
+        ...product,
+        // Only a genuine reduction counts as a compare-at price
+        compare_at_price:
+          toNumber(product.compare_at_price) > toNumber(product.price)
+            ? (product.compare_at_price ?? 0)
+            : 0,
+      }))
+      .map((product) => ({
         id: product.productId,
         title: product.productTitle,
         availableForSale: product.isAvailable,
         hasOnlyDefaultVariant: product.hasOnlyDefaultVariant,
         price: product.price,
-        compare_at_price: product.compare_at_price ?? 0,
+        compare_at_price: product.compare_at_price,
         images: {
           edges: product.image ? [{ node: { url: product.image } }] : [],
         },
@@ -170,7 +182,7 @@ export async function fetchProductRecommendations(
                 id: product.variantId,
                 title: product.variantTitle ?? "Default Title",
                 price: String(product.price),
-                compare_at_price: product?.compare_at_price ?? 0,
+                compare_at_price: product.compare_at_price,
               },
             },
           ],
@@ -223,8 +235,17 @@ export async function fetchProductRecommendations(
     .map((product: any) => {
       const variant = product.variants?.edges?.[0]?.node;
 
-      const price = variant?.price?.amount ?? "0";
-      const compareAtPrice = variant?.compareAtPrice?.amount ?? 0;
+      const formatMoney = (money: { amount: string; currencyCode: string }) =>
+        shopify.i18n.formatCurrency(Number(money.amount), {
+          currency: money.currencyCode,
+        });
+
+      const price = formatMoney(variant.price);
+      const compareAtPrice =
+        Number(variant.compareAtPrice?.amount ?? 0) >
+        Number(variant.price.amount)
+          ? formatMoney(variant.compareAtPrice)
+          : 0;
 
       return {
         id: product.id,

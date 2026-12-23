@@ -1,67 +1,39 @@
-
-import { authenticate, unauthenticated } from "app/shopify.server";
-import { LoaderFunctionArgs } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import db from "../db.server";
+import {
+  authenticateCheckout,
+  getShopId,
+  isGid,
+} from "../utils/checkout-auth.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { cors, sessionToken } =
-    await authenticate.public.checkout(request);
+  const { cors, shopName } = await authenticateCheckout(request);
+  const variantId = new URL(request.url).searchParams.get("variantId");
 
-  const url = new URL(request.url);
-  const variantId = url.searchParams.get("variantId");
-
-  if (!variantId) {
+  if (!isGid(variantId, "ProductVariant")) {
     return cors(
-      Response.json(
-        { error: "Variant ID is required" },
-        { status: 400 },
-      ),
+      Response.json({ error: "A valid variant ID is required" }, { status: 400 }),
     );
   }
 
-  const dest = sessionToken.dest;
+  try {
+    const shopId = await getShopId(shopName);
+    const stockAlert = await db.inventory_stock_alert.findUnique({
+      where: { shopId_variantId: { shopId, variantId } },
+    });
 
-  const shopName = new URL(
-    dest.includes("://") ? dest : `https://${dest}`,
-  ).host;
-
-  const { admin } = await unauthenticated.admin(shopName);
-
-  const resp = await admin.graphql(`
-    query {
-      shop {
-        id
-      }
-    }
-  `);
-
-  const result = await resp.json();
-  const shopId = result?.data?.shop?.id;
-
-  if (!shopId) {
     return cors(
-      Response.json(
-        { error: "Shop ID failed to fetch" },
-        { status: 400 },
-      ),
-    );
-  }
-
-  const stockAlert = await db.inventory_stock_alert.findUnique({
-    where: {
-      shopId_variantId: {
-        shopId,
+      Response.json({
         variantId,
-      },
-    },
-  });
-
-  return cors(
-    Response.json({
-      variantId,
-      isZeroInventory: stockAlert?.status === "ZERO_STOCK",
-      isLowInventory: stockAlert?.status === "LOW_STOCK",
-      inventoryQty: stockAlert?.inventoryQty ?? null,
-    }),
-  );
+        isZeroInventory: stockAlert?.status === "ZERO_STOCK",
+        isLowInventory: stockAlert?.status === "LOW_STOCK",
+        inventoryQty: stockAlert?.inventoryQty ?? null,
+      }),
+    );
+  } catch (error) {
+    console.error("Failed to read checkout stock:", error);
+    return cors(
+      Response.json({ error: "Failed to read stock" }, { status: 500 }),
+    );
+  }
 };

@@ -11,15 +11,17 @@ import {
   fetchProductRecommendations,
   RecommendationType,
   ReplacedProductInfo,
+  type SoldOutItem,
   type RecommendedProduct,
 } from "./product_recommendations";
 import { RowProductUpsell } from "./Components/RowProductUpsell";
 import { SingleProductUpsell } from "./Components/SingleProductUpsell";
 import { GridProductUpsell } from "./Components/GridProductUpsell";
+import { addOrReplaceVariant } from "./utils/cartLines";
+import { soldOutKey, UPSELL_ANCHOR_KEY } from "./constants";
 import { ActivityPayload, reportActivity } from "./utils/reportActivity";
 
 const POLL_INTERVAL_MS = 2000;
-const ZERO_PRODUCTS_KEY = "zeroProducts";
 
 type Layout = "column" | "row" | "grid";
 
@@ -41,6 +43,7 @@ type UpsellConfig = {
     price: number | string;
     compare_at_price: number | string;
   }[];
+  manualDisplay: "soldOut" | "always";
   hideUnavailable: boolean;
   removeAfterAdd: boolean;
   // Not wired to the admin UI yet; static "grid" until the setting exists
@@ -55,6 +58,7 @@ const initialState: UpsellConfig = {
   source: "complementary",
   fallbackToRelated: true,
   manualProducts: [],
+  manualDisplay: "soldOut",
   hideUnavailable: true,
   removeAfterAdd: true,
   layout: "row",
@@ -66,6 +70,7 @@ const LAYOUTS = {
     visibleCount: 4,
     paged: true,
     columns: "1fr 1fr",
+    charsPerLine: 18,
     rows: "1fr 1fr",
     Card: GridProductUpsell,
   },
@@ -73,6 +78,8 @@ const LAYOUTS = {
     visibleCount: 2,
     paged: false,
     columns: "repeat(2, minmax(300px, 1fr))",
+    // The text column is only about 120px wide in this layout
+    charsPerLine: 17,
     rows: "1fr",
     Card: RowProductUpsell,
   },
@@ -80,6 +87,7 @@ const LAYOUTS = {
     visibleCount: 2,
     paged: true,
     columns: "1fr",
+    charsPerLine: 28,
     rows: "auto",
     Card: RowProductUpsell,
   },
@@ -88,6 +96,7 @@ const LAYOUTS = {
 type OOSProdutType = {
   replacedProduct: ReplacedProductInfo | null;
   recommendationType: RecommendationType;
+  soldOutItem: SoldOutItem | null;
 };
 
 const getVariantId = (product: RecommendedProduct) =>
@@ -145,6 +154,9 @@ function UpsellSlider() {
   const configRef = useRef(filteredConfig);
   configRef.current = filteredConfig;
 
+  // The checker below pauses while an add is changing the cart
+  const addingRef = useRef(false);
+
   const [currentIndex, setCurrentIndex] = useState(0);
   const [products, setProducts] = useState<RecommendedProduct[]>([]);
   const [loadingVariantId, setLoadingVariantId] = useState<string | null>(null);
@@ -157,7 +169,7 @@ function UpsellSlider() {
   );
 
   const total = products.length;
-  const { visibleCount, paged, columns, rows, Card } = LAYOUTS[config.layout];
+  const { visibleCount, paged, columns, rows, charsPerLine, Card } = LAYOUTS[config.layout];
   const stepCount = paged ? Math.ceil(total / visibleCount) : total;
   const activeStep = stepCount ? currentIndex % stepCount : 0;
   const canSlide = stepCount > 1;
@@ -174,17 +186,21 @@ function UpsellSlider() {
 
   const handleATC = useCallback(
     async (variantId: string, productTitle?: string, productId?: string) => {
+      const soldOutItem = outOfStockProducts?.soldOutItem ?? null;
+      addingRef.current = true;
       setLoadingVariantId(variantId);
       try {
-        const result = await applyCartLinesChange({
-          type: "addCartLine",
-          merchandiseId: variantId,
-          quantity: 1,
-        });
+        const added = await addOrReplaceVariant(
+          applyCartLinesChange,
+          () => lines.value ?? [],
+          variantId,
+          soldOutItem?.variantId,
+        );
+        if (!added) return;
 
-        if (result.type !== "success") {
-          console.error("Add to cart failed:", result.message);
-          return;
+        // Keep suggesting after the sold-out item is gone, also on reload
+        if (soldOutItem) {
+          await shopify.storage.write(UPSELL_ANCHOR_KEY, soldOutItem);
         }
 
         if (configRef.current.removeAfterAdd) {
@@ -204,10 +220,11 @@ function UpsellSlider() {
       } catch (error) {
         console.error("Add to cart failed:", error);
       } finally {
+        addingRef.current = false;
         setLoadingVariantId(null);
       }
     },
-    [applyCartLinesChange, outOfStockProducts],
+    [applyCartLinesChange, lines, outOfStockProducts, sessionToken],
   );
 
   useEffect(() => {
@@ -215,43 +232,71 @@ function UpsellSlider() {
 
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
+    // What the current suggestions were loaded for
+    let loadedFor: string | null = null;
 
     async function load() {
-      let loaded = false;
       try {
-        const {
-          source,
-          fallbackToRelated,
-          manualProducts,
-          hideUnavailable,
-          maxProducts,
-        } = configRef.current;
+        if (addingRef.current) return;
+        const { source, manualDisplay, removeAfterAdd } = configRef.current;
+        const cart = lines.value ?? [];
+        const [anchor, ...soldOutFlags] = await Promise.all([
+          shopify.storage.read<SoldOutItem>(UPSELL_ANCHOR_KEY),
+          ...cart.map((line) =>
+            shopify.storage.read<boolean>(soldOutKey(line.merchandise.id)),
+          ),
+        ]);
+        if (stopped || addingRef.current) return;
 
-        const zeroProductsList =
-          (await shopify.storage.read<string[]>(ZERO_PRODUCTS_KEY)) ?? [];
-        if (stopped) return;
+        // Only items still in the cart count, matched by exact variant
+        const soldOutLine = cart.find((_, index) => soldOutFlags[index]);
+        const alwaysShow = source === "manual" && manualDisplay === "always";
+        const soldOutItem: SoldOutItem | null = soldOutLine
+          ? {
+              variantId: soldOutLine.merchandise.id,
+              productId: soldOutLine.merchandise.product.id,
+              title: soldOutLine.merchandise.title,
+            }
+          : anchor;
+        const trigger =
+          soldOutItem?.variantId ?? (alwaysShow ? "always" : null);
+
+        if (!trigger) {
+          loadedFor = null;
+          setOutOfStockProducts(null);
+          setProducts((prev) => (prev.length ? [] : prev));
+          return;
+        }
+        if (trigger === loadedFor) return;
+
         const { recommended, replacedProduct, recommendationType } =
-          await fetchProductRecommendations(query, zeroProductsList, {
-            source,
-            fallbackToRelated,
-            manualProducts,
-            hideUnavailable,
-            maxProducts,
-          });
-          console.log(manualProducts, 'manualProducts')
-          console.log(recommended, 'recommended')
+          await fetchProductRecommendations(
+            query,
+            soldOutItem,
+            configRef.current,
+          );
+        if (stopped || addingRef.current) return;
 
-        if (replacedProduct && Object.keys(replacedProduct).length) {
-          setOutOfStockProducts({ recommendationType, replacedProduct });
-        }
-        if (!stopped && recommended.length) {
-          setProducts(recommended);
-          loaded = true;
-        }
+        const inCart = new Set(
+          (lines.value ?? []).map((line) => line.merchandise.id),
+        );
+
+        setOutOfStockProducts({
+          recommendationType,
+          replacedProduct,
+          soldOutItem,
+        });
+        setProducts(
+          removeAfterAdd
+            ? recommended.filter((p) => !inCart.has(getVariantId(p)))
+            : recommended,
+        );
+        if (recommended.length) loadedFor = trigger;
       } catch (error) {
         console.error("Upsell recommendations failed:", error);
       } finally {
-        if (!stopped && !loaded) timer = setTimeout(load, POLL_INTERVAL_MS);
+        // Keep checking, so suggestions follow restocks and cart changes
+        if (!stopped) timer = setTimeout(load, POLL_INTERVAL_MS);
       }
     }
 
@@ -261,7 +306,7 @@ function UpsellSlider() {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [config.enabled, query]);
+  }, [config.enabled, rawConfig, query, lines]);
 
   const visible = useMemo(() => {
     if (paged) {
@@ -286,23 +331,11 @@ function UpsellSlider() {
         <s-heading>{config.title}</s-heading>
 
         {canSlide && filteredConfig.arrowPosition === "top" && (
-          <s-stack direction="inline" justifyContent="end" alignItems="center">
-            <s-clickable onClick={handlePrev}>
-              <s-box inlineSize="24px">
-                <s-icon type="chevron-left" />
-              </s-box>
-            </s-clickable>
-
-            <s-text color="subdued">
-              {activeStep + 1}/{stepCount}
-            </s-text>
-
-            <s-clickable onClick={handleNext}>
-              <s-box inlineSize="24px" paddingInlineStart="small-100">
-                <s-icon type="chevron-right" />
-              </s-box>
-            </s-clickable>
-          </s-stack>
+          <Pager
+            label={`${activeStep + 1}/${stepCount}`}
+            onPrev={handlePrev}
+            onNext={handleNext}
+          />
         )}
       </s-stack>
 
@@ -324,6 +357,7 @@ function UpsellSlider() {
               <Card
                 key={product.id}
                 product={product}
+                charsPerLine={charsPerLine}
                 loading={loadingVariantId === getVariantId(product)}
                 onAdd={handleATC}
               />
@@ -332,24 +366,36 @@ function UpsellSlider() {
         </s-scroll-box>
       )}
       {canSlide && filteredConfig.arrowPosition === "bottom" && (
-        <s-stack direction="inline" justifyContent="center" alignItems="center">
-          <s-clickable onClick={handlePrev}>
-            <s-box inlineSize="24px">
-              <s-icon type="chevron-left" />
-            </s-box>
-          </s-clickable>
-
-          <s-text color="subdued">
-            {activeStep + 1}/{stepCount}
-          </s-text>
-
-          <s-clickable onClick={handleNext}>
-            <s-box inlineSize="24px" paddingInlineStart="small-100">
-              <s-icon type="chevron-right" />
-            </s-box>
-          </s-clickable>
+        <s-stack alignItems="center">
+          <Pager
+            label={`${activeStep + 1}/${stepCount}`}
+            onPrev={handlePrev}
+            onNext={handleNext}
+          />
         </s-stack>
       )}
+    </s-stack>
+  );
+}
+
+function Pager({
+  label,
+  onPrev,
+  onNext,
+}: {
+  label: string;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <s-stack direction="inline" gap="small-200" alignItems="center">
+      <s-clickable accessibilityLabel="Previous products" onClick={onPrev}>
+        <s-icon type="chevron-left" />
+      </s-clickable>
+      <s-text color="subdued">{label}</s-text>
+      <s-clickable accessibilityLabel="Next products" onClick={onNext}>
+        <s-icon type="chevron-right" />
+      </s-clickable>
     </s-stack>
   );
 }

@@ -5,6 +5,8 @@ import {
   GETSHOPLOCATIONANDVARIANTDETAILS,
 } from "../graphql/Inventory_queries";
 import {
+  canSellOut,
+  clearStockAlert,
   getProfileLocationIds,
   getTotalAvailableQuantity,
   shouldProcessInventory,
@@ -30,10 +32,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const result = await resp?.json();
   const fetchedData = result?.data;
 
-  const locationIds = getProfileLocationIds(fetchedData, locationId);
-  const inventoryPolicy = fetchedData?.inventoryItem?.variant?.inventoryPolicy;
+  const variant = fetchedData?.inventoryItem?.variant;
+  if (!variant) return new Response();
 
-  if (!shouldProcessInventory(locationIds, inventoryPolicy)) {
+  if (!canSellOut(variant.inventoryItem?.tracked, variant.inventoryPolicy)) {
+    await clearStockAlert(db, fetchedData.shop.id, variant.id);
+    return new Response();
+  }
+
+  const locationIds = getProfileLocationIds(fetchedData, locationId);
+
+  if (!shouldProcessInventory(locationIds)) {
     console.log("skipped");
     return new Response("Inventory processing skipped", {
       status: 200,

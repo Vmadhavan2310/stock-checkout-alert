@@ -6,7 +6,9 @@ export const STOCK_API_URL = `${API_BASE_URL}/checkout-stock`;
 export const STOCK_SYNC_URL = `${API_BASE_URL}/sync-stock-alert`;
 
 export const POLL_INTERVAL_MS = 5000;
-export const ZERO_PRODUCTS_KEY = "zeroProducts";
+export const soldOutKey = (variantId: string) => `soldOut:${variantId}`;
+// The sold-out item whose suggestions stay visible once the buyer adds one
+export const UPSELL_ANCHOR_KEY = "upsellAnchor";
 export const CONFIG_METAFIELD_KEY = "checkout_config";
 
 export const DEFAULT_CONFIG: CheckoutConfig = {

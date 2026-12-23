@@ -26,6 +26,7 @@ export type SmartUpsellType = {
   source: "related" | "complementary" | "manual";
   fallbackToRelated: boolean;
   manualProducts: ManualUpsellProductType[];
+  manualDisplay?: "soldOut" | "always";
   hideUnavailable: boolean;
   removeAfterAdd: boolean;
   layout: "grid" | "column" | "row";

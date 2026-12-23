@@ -56,5 +56,6 @@ export function useInventoryAlert(
     };
   }, [variantId, sessionToken]);
 
-  return alert;
+  // After a line is swapped, ignore the previous variant's state
+  return alert.variantId === variantId ? alert : INITIAL_ALERT;
 }

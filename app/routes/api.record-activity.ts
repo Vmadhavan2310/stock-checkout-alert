@@ -1,12 +1,22 @@
-import type { ActionFunctionArgs } from "react-router"; // or "@remix-run/node" on Remix
-import { authenticate, unauthenticated } from "../shopify.server";
+import type { ActionFunctionArgs } from "react-router";
 import { ActivityPayload, recordActivity } from "app/utils/record-activity";
+import {
+  authenticateCheckout,
+  getShopId,
+  isGid,
+  preflightOnlyLoader,
+} from "../utils/checkout-auth.server";
 
-const clip = (value?: string, maxLength = 255) =>
-  value ? value.trim().slice(0, maxLength) : "";
+const ACTIVITY_TYPES = ["LOW_STOCK", "ZERO_STOCK", "REPLACED"];
+const UPSELL_TYPES = ["manual", "complementary", "related"];
+
+const clip = (value: unknown, maxLength = 255) =>
+  typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+
+export const loader = preflightOnlyLoader;
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { sessionToken, cors } = await authenticate.public.checkout(request);
+  const { cors, shopName } = await authenticateCheckout(request);
 
   if (request.method !== "POST") {
     return cors(
@@ -14,58 +24,43 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     );
   }
 
+  const body = (await request
+    .json()
+    .catch(() => null)) as Partial<ActivityPayload> | null;
+  const productTitle = clip(body?.productTitle);
+
+  // This comes from the buyer's browser, so check every field before storing.
+  if (
+    !body?.type ||
+    !ACTIVITY_TYPES.includes(body.type) ||
+    !isGid(body.variantId, "ProductVariant") ||
+    !isGid(body.productId, "Product") ||
+    !productTitle ||
+    (body.replacedId && !isGid(body.replacedId, "Product")) ||
+    (body.upsell_type && !UPSELL_TYPES.includes(body.upsell_type))
+  ) {
+    return cors(
+      Response.json({ error: "Invalid activity payload" }, { status: 400 }),
+    );
+  }
+
   try {
-    const dest = sessionToken.dest;
-    const shopName = new URL(dest.includes("://") ? dest : `https://${dest}`)
-      .host;
-
-    const body = (await request.json()) as Partial<ActivityPayload>;
-
-    if (!body?.type || !body?.variantId || !body?.productTitle || !body?.productId) {
-      return cors(
-        Response.json(
-          {
-            error: "Missing required fields: type, variantId, or productTitle",
-          },
-          { status: 400 },
-        ),
-      );
-    }
-
-    const { admin } = await unauthenticated.admin(shopName);
-    const resp = await admin.graphql(`
-      query {
-        shop {
-          id
-        }
-      }
-    `);
-
-    const result = await resp.json();
-    const shopId = result?.data?.shop?.id;
-
-    if (!shopId) {
-      return cors(
-        Response.json({ error: "Unable to resolve shopId" }, { status: 500 }),
-      );
-    }
-
-    const activity = await recordActivity(shopId, shopName, {
+    const shopId = await getShopId(shopName);
+    await recordActivity(shopId, shopName, {
       type: body.type,
       variantId: body.variantId,
-      productTitle: clip(body.productTitle),
+      productTitle,
       replacedId: body.replacedId,
       replacedTitle: clip(body.replacedTitle),
       upsell_type: body.upsell_type,
-      productId: body.productId
+      productId: body.productId,
     });
 
-    return cors(Response.json({ ok: true, activity }, { status: 200 }));
+    return cors(Response.json({ ok: true }));
   } catch (error) {
     console.error("Failed to record activity:", error);
-    const message =
-      error instanceof Error ? error.message : "Internal server error";
-
-    return cors(Response.json({ ok: false, error: message }, { status: 400 }));
+    return cors(
+      Response.json({ error: "Failed to record activity" }, { status: 500 }),
+    );
   }
 };

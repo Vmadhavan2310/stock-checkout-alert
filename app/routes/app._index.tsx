@@ -12,11 +12,12 @@ import SmartUpsell from "../components/SmartUpsell";
 import RecentActivity from "../components/RecentActivity";
 import CheckoutPreview from "../components/CheckoutPreview";
 import UpsellPreview from "../components/UpsellPreview";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import {
   LOCATIONFETCH,
   SETCONFIGMETAFIELD,
+  SHOPID,
 } from "app/graphql/Inventory_queries";
 import type {
   CheckoutConfigType,
@@ -47,7 +48,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const upsellPreviewProducts = products.slice(2, 5);
 
   //pull recent activities
-  const initialActivities = await getRecentActivities(shopId, 10, 1);
+  const initialActivities = await getRecentActivities(shopId, 8, 1);
   return {
     locations,
     locationTotal,
@@ -68,14 +69,18 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const formData = await request.formData();
   const pagination = formData?.get("pagination") ?? null;
 
-  const shopId = formData?.get("__shopId");
   const payload = formData?.get("payload");
 
-  if (pagination != null && typeof shopId === 'string') {
+  // Always resolve the shop from the session, never from submitted data
+  const shopResp = await admin.graphql(SHOPID);
+  const shopId = (await shopResp.json())?.data?.shop?.id;
+  if (!shopId) return { success: false };
+
+  if (pagination != null) {
     const activities = await getRecentActivities(
       shopId,
-      10,
-      Number(pagination),
+      8,
+      Math.floor(Number(pagination)) || 1,
     );
     return {
       success: true,
@@ -83,14 +88,24 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     };
   }
 
-  const resp = await admin.graphql(SETCONFIGMETAFIELD, {
-    variables: {
-      ownerId: shopId,
-      value: payload as string,
-    },
-  });
-  const result = await resp.json();
-  return { success: true, result };
+  if (typeof payload !== "string") return { success: false };
+
+  try {
+    const resp = await admin.graphql(SETCONFIGMETAFIELD, {
+      variables: { ownerId: shopId, value: payload },
+    });
+    const saved = (await resp.json())?.data?.metafieldsSet;
+
+    if (!saved || saved.userErrors.length > 0) {
+      console.error("Saving settings failed:", saved?.userErrors);
+      return { success: false };
+    }
+    return { success: true };
+  } catch (error) {
+    if (error instanceof Response) throw error;
+    console.error("Saving settings failed:", error);
+    return { success: false };
+  }
 };
 
 export const shouldRevalidate = ({
@@ -112,7 +127,6 @@ export default function Index() {
     locations,
     locationTotal,
     currencyCode,
-    shopId,
     initialState,
     upsellPreviewProducts,
     checkoutPreviewProducts,
@@ -127,7 +141,10 @@ export default function Index() {
     useState<CheckoutConfigType>(initialState);
   const [savedConfig, setSavedConfig] =
     useState<CheckoutConfigType>(initialState);
-  const [loading, setLoading] = useState<boolean>(false);
+
+  const saveFetcher = useFetcher<{ success: boolean }>();
+  const submittedConfig = useRef<CheckoutConfigType | null>(null);
+  const saving = saveFetcher.state !== "idle";
 
   const [page, setPage] = useState<number>(initialActivities.currentPage);
   const [activityData, setActivityData] = useState(
@@ -192,7 +209,25 @@ export default function Index() {
     }
   }, [checkoutConfig, savedConfig, shopifyBridge]);
 
-  const handleSave = async () => {
+  // Report the save only once the server has confirmed the result
+  useEffect(() => {
+    const submitted = submittedConfig.current;
+    if (saveFetcher.state !== "idle" || !submitted) return;
+
+    submittedConfig.current = null;
+    shopifyBridge.loading(false);
+
+    if (saveFetcher.data?.success) {
+      setSavedConfig(submitted);
+      shopifyBridge.toast.show("✅ Changes saved");
+    } else {
+      shopifyBridge.toast.show("Could not save changes", { isError: true });
+    }
+  }, [saveFetcher.state, saveFetcher.data, shopifyBridge]);
+
+  const handleSave = () => {
+    if (saving) return;
+
     const {
       upsell: { source, manualProducts },
     } = checkoutConfig;
@@ -203,21 +238,11 @@ export default function Index() {
       return;
     }
     shopifyBridge.loading(true);
-    setLoading(true);
-    try {
-      await fetcher.submit(
-        { __shopId: shopId, payload: JSON.stringify(checkoutConfig) },
-        { method: "POST" },
-      );
-      await shopifyBridge.saveBar.hide("save-config");
-      setSavedConfig(checkoutConfig);
-    } catch (err) {
-      shopifyBridge.toast.show("Could not save changes", { isError: true });
-    } finally {
-      setLoading(false);
-      shopifyBridge.loading(false);
-      shopifyBridge.toast.show('Changes Saved!')
-    }
+    submittedConfig.current = checkoutConfig;
+    saveFetcher.submit(
+      { payload: JSON.stringify(checkoutConfig) },
+      { method: "POST" },
+    );
   };
 
   const handleDiscard = () => {
@@ -231,7 +256,7 @@ export default function Index() {
 
     const current = page + 1;
 
-    fetcher.submit({__shopId: shopId, pagination: String(current) }, { method: "POST" });
+    fetcher.submit({ pagination: String(current) }, { method: "POST" });
 
     setPage(current);
   };
@@ -240,7 +265,7 @@ export default function Index() {
     if (isLoading || page <= 1) return;
     const current = page - 1;
     setPage(current);
-    fetcher.submit({ __shopId: shopId, pagination: String(current) }, { method: "POST" });
+    fetcher.submit({ pagination: String(current) }, { method: "POST" });
   };
 
   useEffect(() => {
@@ -299,7 +324,7 @@ export default function Index() {
           onClick={handleSave}
           {...{
             variant: "primary",
-            loading: loading ? "" : undefined,
+            loading: saving ? "" : undefined,
           }}
         >
           Save

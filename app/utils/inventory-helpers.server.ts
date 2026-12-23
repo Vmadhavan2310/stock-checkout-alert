@@ -1,5 +1,5 @@
 import { InventoryData, ShopData, StockAlertInput } from "app/types";
-import { StockAlertStatus } from "@prisma/client";
+import { StockAlertStatus, type PrismaClient } from "@prisma/client";
 
 export const getProfileLocationIds = (
   shopData: ShopData,
@@ -29,14 +29,22 @@ export const getProfileLocationIds = (
 
 export const shouldProcessInventory = (
   locationIds: string[],
-  inventoryPolicy?: string,
-): boolean => {
-  if (locationIds.length === 0 || inventoryPolicy === "CONTINUE") {
-    return false;
-  }
+): boolean => locationIds.length > 0;
 
-  return true;
-};
+/**
+ * Whether a variant can sell out at all. Untracked items report a quantity of
+ * 0, and "continue selling" items stay buyable at 0, so neither is sold out.
+ */
+export const canSellOut = (
+  tracked?: boolean,
+  inventoryPolicy?: string,
+): boolean => tracked === true && inventoryPolicy !== "CONTINUE";
+
+export const clearStockAlert = (
+  db: PrismaClient,
+  shopId: string,
+  variantId: string,
+) => db.inventory_stock_alert.deleteMany({ where: { shopId, variantId } });
 
 export const getTotalAvailableQuantity = (
   shopData: InventoryData,
@@ -60,7 +68,7 @@ export const getTotalAvailableQuantity = (
 };
 
 export const updateInventoryStockAlert = async (
-  db: any,
+  db: PrismaClient,
   data: StockAlertInput,
 ) => {
   const {
@@ -91,12 +99,7 @@ export const updateInventoryStockAlert = async (
 
   // Remove existing alert when inventory is back in stock.
   if (!status) {
-    return db.inventory_stock_alert.deleteMany({
-      where: {
-        shopId,
-        variantId,
-      },
-    });
+    return clearStockAlert(db, shopId, variantId);
   }
 
   return db.inventory_stock_alert.upsert({

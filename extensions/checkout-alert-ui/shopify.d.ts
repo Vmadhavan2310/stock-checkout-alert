@@ -39,7 +39,7 @@ declare module './src/Components/GridProductUpsell.tsx' {
 }
 
 //@ts-ignore
-declare module './src/utils/reportActivity.ts' {
+declare module './src/utils/cartLines.ts' {
   const shopify:
     | import('@shopify/ui-extensions/purchase.checkout.block.render').Api
     | import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
@@ -55,7 +55,7 @@ declare module './src/constants.ts' {
 }
 
 //@ts-ignore
-declare module './src/utils/api.ts' {
+declare module './src/utils/reportActivity.ts' {
   const shopify:
     | import('@shopify/ui-extensions/purchase.checkout.block.render').Api
     | import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
@@ -63,7 +63,21 @@ declare module './src/utils/api.ts' {
 }
 
 //@ts-ignore
+declare module './src/utils/text.ts' {
+  const shopify: import('@shopify/ui-extensions/purchase.checkout.block.render').Api;
+  const globalThis: { shopify: typeof shopify };
+}
+
+//@ts-ignore
 declare module './src/types.ts' {
+  const shopify:
+    | import('@shopify/ui-extensions/purchase.checkout.block.render').Api
+    | import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
+  const globalThis: { shopify: typeof shopify };
+}
+
+//@ts-ignore
+declare module './src/utils/api.ts' {
   const shopify:
     | import('@shopify/ui-extensions/purchase.checkout.block.render').Api
     | import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;

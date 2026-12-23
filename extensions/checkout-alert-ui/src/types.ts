@@ -18,13 +18,14 @@ export type CheckoutConfig = {
 export interface StockProfileData {
   shop: {
     id: string;
-  };
-  product: { 
-    id: string
+    metafield: {
+      jsonValue: { stockAlert?: { lowStockThreshold?: number } } | null;
+    } | null;
   };
   productVariant: {
     id: string;
     inventoryPolicy: string;
+    product: { id: string };
     deliveryProfile: {
       id: string;
       name: string;
