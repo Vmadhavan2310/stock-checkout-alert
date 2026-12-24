@@ -1,3 +1,22 @@
+export const SHOPID = `
+    query CurrentShopId {
+        shop {
+            id
+        }
+    }
+`;
+
+export const FETCHMARKETSHIPPING = `
+    query FetchMarketShipping {
+        shop {
+            id
+            features {
+                marketDrivenShipping
+            }
+        }
+    }
+`
+
 export const LOCATIONFETCH = `
     query ShippingLocations {
         locations(first: 5) {
@@ -46,14 +65,6 @@ export const LOCATIONFETCH = `
                 }
             }
         }    
-    }
-`;
-
-export const SHOPID = `
-    query CurrentShopId {
-        shop {
-            id
-        }
     }
 `;
 
@@ -200,38 +211,174 @@ export const VARIANTPROFILESTOCK = `
     }
 `;
 
-const test = `
 
-query VariantShipping($variantId: ID!) {
-  productVariant(id: $variantId) {
-    id
-    inventoryItem {
-      id
-      tracked
-      inventoryLevels(first: 100) {
-        nodes {
-          location {
+
+//Market Driven Queries
+
+export const INVENTOYCONTEXT = `
+    query InventoryContext($id: ID!, $after: String) {
+        shop {
             id
-            name
-            isActive
-            fulfillsOnlineOrders
-          }
-          quantities(names: ["available"]) {
-            name
-            quantity
-          }
+            metafield(namespace: "$app", key: "checkout_config") {
+                jsonValue
+            }
         }
-      }
+        inventoryItem(id: $id) {
+            id
+            tracked
+            variants(first: 10) {
+                nodes {
+                    id
+                    inventoryPolicy
+                    product {
+                        id
+                        collections(first: 250) {
+                            nodes {
+                                id
+                            }
+                            pageInfo {
+                                hasNextPage
+                            }
+                        }
+                    }
+                }
+                pageInfo {
+                    hasNextPage
+                }
+            }
+            inventoryLevels(first: 100, after: $after) {
+                nodes {
+                    location {
+                        id
+                        isActive
+                        fulfillsOnlineOrders
+                    }
+                    quantities(names: ["available"]) {
+                        name
+                        quantity
+                    }
+                }
+                pageInfo {
+                    hasNextPage
+                    endCursor
+                }
+            }
+        }
     }
+`;
 
-    product {
-      id
-      collections(first: 50) {
-        nodes {
-          id
-          title
+export const MARKETCONTEXT = `
+    query MarketRegions($after: String) {
+        markets(first: 20, after: $after) {
+            nodes {
+                id
+                name
+                status
+                type
+                conditions {
+                    regionsCondition {
+                        applicationLevel
+                        regions(first: 250) {
+                            nodes {
+                                id
+                                ... on MarketRegionCountry {
+                                    code
+                                }
+                            }
+                            pageInfo {
+                                hasNextPage
+                            }
+                        }
+                    }
+                }
+            }
+            pageInfo {
+                hasNextPage
+                endCursor
+            }
         }
-      }
     }
-  }
-}`
+`;
+
+// Rate groups are read one by one: merging them (includedCollections /
+// includedLocations) would lose which collection ships from which location.
+const RATEGROUPCONDITIONS = `
+    conditions {
+        collections(first: 50) {
+            nodes {
+                id
+            }
+            pageInfo {
+                hasNextPage
+            }
+        }
+        originLocations(first: 50) {
+            nodes {
+                id
+            }
+            pageInfo {
+                hasNextPage
+            }
+        }
+    }
+`;
+
+const RATEGROUPS = `
+    rateGroups(first: 10) {
+        nodes {
+            ${RATEGROUPCONDITIONS}
+        }
+        pageInfo {
+            hasNextPage
+        }
+    }
+`;
+
+export const MARKETSHIPPINGOPTIONS = `
+    query MarketShippingOptions($id: ID!, $after: String) {
+        market(id: $id) {
+            id
+            delivery {
+                shipping {
+                    isEnabled
+                    optionDefinitions(first: 10, after: $after, active: true) {
+                        nodes {
+                            __typename
+                            id
+                            isActive
+                            ... on DeliveryFlatRateOptionDefinition {
+                                name
+                                ${RATEGROUPS}
+                            }
+                            ... on DeliveryValueBasedOptionDefinition {
+                                name
+                                ${RATEGROUPS}
+                            }
+                            ... on DeliveryWeightBasedOptionDefinition {
+                                name
+                                ${RATEGROUPS}
+                            }
+                            ... on DeliveryCarrierCalculatedOptionDefinition {
+                                rateGroups(first: 10) {
+                                    nodes {
+                                        carrierService {
+                                            name
+                                        }
+                                        ${RATEGROUPCONDITIONS}
+                                    }
+                                    pageInfo {
+                                        hasNextPage
+                                    }
+                                }
+                            }
+                        }
+                        pageInfo {
+                            hasNextPage
+                            endCursor
+                        }
+                    }
+                }
+            }
+        }
+    }
+`;
