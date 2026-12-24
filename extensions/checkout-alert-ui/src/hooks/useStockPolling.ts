@@ -2,9 +2,11 @@ import { useEffect, useRef } from "preact/hooks";
 import {
   IDLE_AFTER_MS,
   IDLE_POLL_INTERVAL_MS,
+  MAX_RETRY_INTERVAL_MS,
   POLL_INTERVAL_MS,
   STOCK_API_URL,
   STOCK_SNAPSHOT_KEY,
+  STOCK_TIMEOUT_MS,
 } from "../constants";
 import type { InventoryAlert } from "../types";
 import { onCheckoutActivity } from "../utils/activity";
@@ -15,6 +17,17 @@ import {
   type StockSnapshot,
   type Storage,
 } from "../utils/stockSnapshot";
+
+/** One failure is retried at the normal pace, then the wait keeps doubling. */
+function getRetryDelay(failures: number) {
+  if (failures < 2) return POLL_INTERVAL_MS;
+  const delay = Math.min(
+    POLL_INTERVAL_MS * 2 ** (failures - 2),
+    MAX_RETRY_INTERVAL_MS,
+  );
+  // Up to 20% extra, so open checkouts don't all retry at the same moment
+  return delay * (1 + Math.random() * 0.2);
+}
 
 type Options = {
   enabled: boolean;
@@ -28,7 +41,7 @@ type Options = {
 /**
  * Polls stock for the whole cart in one request and shares the result through
  * storage. Checks again at once when the cart, country or delivery changes, and
- * slows down while the buyer is idle.
+ * slows down while the buyer is idle or the backend is failing.
  */
 export function useStockPolling({
   enabled,
@@ -40,6 +53,9 @@ export function useStockPolling({
 }: Options) {
   // Variants the backend was already asked to refresh, per threshold
   const syncedRef = useRef(new Set<string>());
+  // Failures in a row. Kept when polling restarts, so that cart changes during
+  // an outage don't bring back the fast pace.
+  const failuresRef = useRef(0);
 
   // One entry per distinct line. As a string, so that unrelated cart updates
   // (such as a quantity change) don't restart polling.
@@ -55,13 +71,21 @@ export function useStockPolling({
     // Only set while waiting for the next check
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     let lastActivity = Date.now();
-    const controller = new AbortController();
+    let controller: AbortController | undefined;
     const syncKey = (variantId: string) => `${threshold}:${variantId}`;
 
     const isIdle = () => Date.now() - lastActivity >= IDLE_AFTER_MS;
 
     const checkStock = async () => {
       timeoutId = undefined;
+      let rejected = false;
+      const request = new AbortController();
+      controller = request;
+      const requestTimeout = setTimeout(
+        () => request.abort(),
+        STOCK_TIMEOUT_MS,
+      );
+
       try {
         const syncVariantIds = [
           ...new Set(requested.map((l) => l.variantId)),
@@ -71,8 +95,10 @@ export function useStockPolling({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ country, lines: requested, syncVariantIds }),
-          signal: controller.signal,
+          signal: request.signal,
         });
+        // The same request would only be refused again
+        rejected = response.status === 400;
         if (!response.ok) {
           throw new Error(`Stock request failed: ${response.status}`);
         }
@@ -80,6 +106,7 @@ export function useStockPolling({
 
         const { alerts }: { alerts: InventoryAlert[] } = await response.json();
         if (!active) return;
+        failuresRef.current = 0;
 
         const snapshot: StockSnapshot = {
           savedAt: Date.now(),
@@ -89,12 +116,20 @@ export function useStockPolling({
         };
         await storage.write(STOCK_SNAPSHOT_KEY, snapshot);
       } catch (error) {
-        if (active) console.error("Stock polling error:", error);
-      } finally {
         if (active) {
+          failuresRef.current += 1;
+          console.error("Stock polling error:", error);
+        }
+      } finally {
+        clearTimeout(requestTimeout);
+        // After a rejection, wait for the cart, country or delivery to change
+        if (active && !rejected) {
           timeoutId = setTimeout(
             checkStock,
-            isIdle() ? IDLE_POLL_INTERVAL_MS : POLL_INTERVAL_MS,
+            Math.max(
+              isIdle() ? IDLE_POLL_INTERVAL_MS : POLL_INTERVAL_MS,
+              getRetryDelay(failuresRef.current),
+            ),
           );
         }
       }
@@ -116,7 +151,7 @@ export function useStockPolling({
     return () => {
       active = false;
       stopListening();
-      controller.abort();
+      controller?.abort();
       clearTimeout(timeoutId);
     };
   }, [enabled, country, linesJson, threshold, sessionToken, storage]);
