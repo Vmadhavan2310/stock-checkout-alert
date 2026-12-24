@@ -1,10 +1,13 @@
 import { useEffect, useRef } from "preact/hooks";
 import {
+  IDLE_AFTER_MS,
+  IDLE_POLL_INTERVAL_MS,
   POLL_INTERVAL_MS,
   STOCK_API_URL,
   STOCK_SNAPSHOT_KEY,
 } from "../constants";
 import type { InventoryAlert } from "../types";
+import { onCheckoutActivity } from "../utils/activity";
 import { authedFetch, SessionToken } from "../utils/api";
 import {
   stockKey,
@@ -24,7 +27,8 @@ type Options = {
 
 /**
  * Polls stock for the whole cart in one request and shares the result through
- * storage. Checks again at once when the cart, country or delivery changes.
+ * storage. Checks again at once when the cart, country or delivery changes, and
+ * slows down while the buyer is idle.
  */
 export function useStockPolling({
   enabled,
@@ -48,11 +52,16 @@ export function useStockPolling({
     if (!enabled || !requested.length) return;
 
     let active = true;
-    let timeoutId: ReturnType<typeof setTimeout>;
+    // Only set while waiting for the next check
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    let lastActivity = Date.now();
     const controller = new AbortController();
     const syncKey = (variantId: string) => `${threshold}:${variantId}`;
 
+    const isIdle = () => Date.now() - lastActivity >= IDLE_AFTER_MS;
+
     const checkStock = async () => {
+      timeoutId = undefined;
       try {
         const syncVariantIds = [
           ...new Set(requested.map((l) => l.variantId)),
@@ -82,14 +91,31 @@ export function useStockPolling({
       } catch (error) {
         if (active) console.error("Stock polling error:", error);
       } finally {
-        if (active) timeoutId = setTimeout(checkStock, POLL_INTERVAL_MS);
+        if (active) {
+          timeoutId = setTimeout(
+            checkStock,
+            isIdle() ? IDLE_POLL_INTERVAL_MS : POLL_INTERVAL_MS,
+          );
+        }
       }
     };
 
     void checkStock();
 
+    const stopListening = onCheckoutActivity(() => {
+      const wasIdle = isIdle();
+      lastActivity = Date.now();
+
+      // Back from idle: don't wait for the slow timer
+      if (wasIdle && timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+        void checkStock();
+      }
+    });
+
     return () => {
       active = false;
+      stopListening();
       controller.abort();
       clearTimeout(timeoutId);
     };

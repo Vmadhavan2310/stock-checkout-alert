@@ -5,6 +5,10 @@ export const API_BASE_URL =
 export const STOCK_API_URL = `${API_BASE_URL}/checkout-stock`;
 
 export const POLL_INTERVAL_MS = 3000;
+// With no checkout activity for this long, stock is checked less often. It
+// never stops: a returning buyer can pay without us seeing any activity.
+export const IDLE_AFTER_MS = 5 * 60 * 1000;
+export const IDLE_POLL_INTERVAL_MS = 30000;
 // How often each cart line reads the shared result (local, no network)
 export const SNAPSHOT_READ_MS = 500;
 // Older results, such as from before a page reload, are ignored
