@@ -15,7 +15,6 @@ export async function authedFetch(
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
-            "ngrok-skip-browser-warning": "true",
       ...(init.headers as Record<string, string> | undefined),
     },
   });

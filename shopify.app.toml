@@ -2,7 +2,7 @@
 
 client_id = "5e18016c27b5cedfa3cb8d4b0f892298"
 name = "Stock checkout alert"
-application_url = "https://ver-recognition-awards-prospective.trycloudflare.com"
+application_url = "https://stock-checkout-alert.onrender.com"
 embedded = true
 
 [build]
@@ -29,7 +29,7 @@ scopes = "read_publications,read_inventory,read_locations,read_markets_home,read
 
 [auth]
 redirect_urls = [
-  "https://ver-recognition-awards-prospective.trycloudflare.com/api/auth"
+  "https://stock-checkout-alert.onrender.com/api/auth"
 ]
 
 [shop.metafields.app.checkout_config]
