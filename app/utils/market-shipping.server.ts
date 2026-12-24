@@ -149,17 +149,6 @@ export async function fetchInventoryContext(
 const toRateGroup = ({ conditions }: RateGroupNode): RateGroup => {
   if (!conditions) return { collectionIds: null, locationIds: null };
 
-  const locationIds = allNodes(
-    conditions.originLocations,
-    "rate group locations",
-  ).map(({ id }) => id);
-
-  // Shopify doesn't document what an empty location list means. Treated as
-  // "all locations" until it is confirmed on the dev store (Phase 0).
-  if (locationIds.length === 0) {
-    console.warn("[shipping-engine] Rate group has an empty location list");
-  }
-
   return {
     // Documented: null means the rate group applies to all products
     collectionIds: conditions.collections
@@ -167,7 +156,11 @@ const toRateGroup = ({ conditions }: RateGroupNode): RateGroup => {
           ({ id }) => id,
         )
       : null,
-    locationIds: locationIds.length > 0 ? locationIds : null,
+    // The admin requires at least one location, so empty never means "all"
+    locationIds: allNodes(
+      conditions.originLocations,
+      "rate group locations",
+    ).map(({ id }) => id),
   };
 };
 

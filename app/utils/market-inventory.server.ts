@@ -1,4 +1,5 @@
-// Market-driven shipping flow: fetch the data, calculate, output the payload.
+// Market-driven shipping flow: fetch the data, calculate, save.
+import db from "../db.server";
 import { defaultConfig } from "../constants";
 import { canSellOut } from "./inventory-helpers.server";
 import {
@@ -11,6 +12,7 @@ import {
   fetchRegionMarkets,
   type AdminClient,
 } from "./market-shipping.server";
+import { clearRegionStock, saveRegionStock } from "./region-stock.server";
 
 export async function processMarketInventory({
   admin,
@@ -26,14 +28,19 @@ export async function processMarketInventory({
   const context = await fetchInventoryContext(admin, inventoryItemId);
   if (!context) return;
 
-  // Untracked or "continue selling" never sells out: nothing to calculate
   const variants = context.variants.filter((variant) =>
     canSellOut(context.tracked, variant.inventoryPolicy),
   );
-  if (variants.length === 0) {
-    console.log("[shipping-engine] Can't sell out:", inventoryItemId);
-    return;
+
+  // Untracked or "continue selling" never sells out: no alerts, so no rows
+  const neverSoldOut = context.variants
+    .filter((variant) => !variants.includes(variant))
+    .map(({ id }) => id);
+  if (neverSoldOut.length > 0) {
+    await clearRegionStock(db, context.shopId, neverSoldOut);
+    console.log("[shipping-engine] Can't sell out, cleared:", neverSoldOut);
   }
+  if (variants.length === 0) return;
 
   const regionShipping = resolveRegionShipping(await fetchRegionMarkets(admin));
   const lowStockThreshold =
@@ -60,10 +67,21 @@ export async function processMarketInventory({
       updatedAt,
     });
 
-    // Final payload. Saving it to the DB is the next step.
     console.log(
       "[shipping-engine] Final payload:",
       JSON.stringify(regionalInventory, null, 2),
+    );
+
+    const saved = await saveRegionStock(db, {
+      shopId: context.shopId,
+      variantId: variant.id,
+      updatedAt: new Date(updatedAt),
+      result: regionalInventory,
+    });
+    console.log(
+      saved
+        ? "[shipping-engine] Saved to DB"
+        : "[shipping-engine] Skipped: a newer result is already saved",
     );
   }
 }

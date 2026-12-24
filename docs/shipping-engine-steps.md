@@ -37,7 +37,7 @@ The product is in Collection A. Stock: Warehouse 1 = 4, Warehouse 2 = 6, Warehou
 - [ ] Move the Admin API from 2026-07 to **2026-10** (needed for `parentMarkets`).
 - [ ] Add the `read_markets` scope. Existing merchants must approve it.
 - [ ] Run the queries on the dev store and write down the answers:
-  - [ ] What does an empty `originLocations` list mean?
+  - [x] What does an empty `originLocations` list mean? The admin requires at least one location, so empty means not offered.
   - [ ] What does `conditions: null` on a rate group mean?
   - [ ] What does `shipping: null` mean when a market has no parent?
   - [ ] Does `markets/update` fire when only shipping settings change?
@@ -123,10 +123,10 @@ Carrier-calculated options have no `name`. Use the carrier service name instead.
 | Option stock | shop + variant + region + option | option name, available, updated time |
 | Shipping rules cache | shop | resolved rules, version, updated time |
 
-- [ ] Add the tables and the migration.
-- [ ] Update existing rows instead of creating duplicates.
-- [ ] Don't let an older webhook overwrite a newer result.
-- [ ] Remove rows when an option, market or region no longer exists.
+- [x] Add the tables and the migration.
+- [x] Update existing rows instead of creating duplicates.
+- [x] Don't let an older webhook overwrite a newer result.
+- [x] Remove rows when an option, market or region no longer exists.
 - [ ] Reply to the webhook quickly and do the heavy work in the background.
 
 ### Step 5: Keep the rules fresh
@@ -137,6 +137,7 @@ Stock can change region without an inventory webhook, so these also need a recal
 - [ ] Locations updated, activated, deactivated or deleted: same.
 - [ ] Product added to or removed from a collection: recalculate that product.
 - [ ] Inventory connected to or disconnected from a location: recalculate that item.
+- [ ] "Continue selling" or tracking switched on or off: clear or recalculate that variant.
 - [ ] Scheduled refresh as a safety net for missed webhooks.
 
 **Done when:** changing a shipping rule on the dev store updates the saved numbers.

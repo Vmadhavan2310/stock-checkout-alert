@@ -206,9 +206,10 @@ export function evaluateRegionalInventory({
 
       // Collection and location must match inside the same rate group
       const matchingGroups = option.rateGroups.filter(
-        ({ collectionIds: groupCollections }) =>
-          groupCollections === null ||
-          groupCollections.some((id) => productCollections.has(id)),
+        ({ collectionIds: groupCollections, locationIds }) =>
+          locationIds?.length !== 0 &&
+          (groupCollections === null ||
+            groupCollections.some((id) => productCollections.has(id))),
       );
       if (matchingGroups.length === 0) continue;
 

@@ -87,3 +87,47 @@ model RecentActivity {
   @@index([shopId, updatedAt])
 }
  
+
+// Market-driven shipping: stock per region and per shipping option.
+// See docs/shipping-engine-steps.md
+
+enum RegionStockStatus {
+  ZERO_STOCK
+  LOW_STOCK
+  IN_STOCK
+}
+
+model region_stock {
+  id                String                @id @default(cuid())
+  shopId            String
+  shopName          String
+  variantId         String
+  productId         String
+  inventoryItemId   String
+  region            String
+  marketId          String
+  totalAvailable    Int
+  lowStockThreshold Int
+  status            RegionStockStatus
+  updated_at        DateTime // time of the webhook, not of the save
+  options           region_option_stock[]
+
+  @@unique([shopId, variantId, region])
+}
+
+// Checkout only knows the option name, so the name is part of the key.
+// Linked by shop + variant + region because rows are replaced on every update.
+model region_option_stock {
+  id                  String            @id @default(cuid())
+  shopId              String
+  variantId           String
+  region              String
+  name                String
+  isCarrierCalculated Boolean           @default(false)
+  optionIds           String[]
+  available           Int
+  status              RegionStockStatus
+  regionStock         region_stock      @relation(fields: [shopId, variantId, region], references: [shopId, variantId, region], onDelete: Cascade)
+
+  @@unique([shopId, variantId, region, name, isCarrierCalculated])
+}
