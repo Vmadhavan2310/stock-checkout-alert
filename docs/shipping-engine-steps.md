@@ -127,7 +127,7 @@ Carrier-calculated options have no `name`. Use the carrier service name instead.
 - [x] Update existing rows instead of creating duplicates.
 - [x] Don't let an older webhook overwrite a newer result.
 - [x] Remove rows when an option, market or region no longer exists.
-- [ ] Reply to the webhook quickly and do the heavy work in the background.
+- [x] Reply to the webhook quickly and do the heavy work in the background.
 
 ### Step 5: Keep the rules fresh
 

@@ -31,6 +31,11 @@ export async function processMarketInventory({
   inventoryItemId: string;
   updatedAt: string;
 }): Promise<void> {
+  // Loaded side by side to save time. An early return below never reads the
+  // markets, so their error is caught here too; the await further down throws.
+  const marketsRequest = fetchRegionMarkets(admin, shopName);
+  marketsRequest.catch(() => {});
+
   const context = await fetchInventoryContext(admin, inventoryItemId);
   if (!context) return;
 
@@ -48,7 +53,7 @@ export async function processMarketInventory({
   }
   if (variants.length === 0) return;
 
-  const regionShipping = resolveRegionShipping(await fetchRegionMarkets(admin));
+  const regionShipping = resolveRegionShipping(await marketsRequest);
   const lowStockThreshold = getLowStockThreshold(context.savedThreshold);
 
   console.log(

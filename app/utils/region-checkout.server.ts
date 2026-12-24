@@ -24,7 +24,7 @@ export async function isMarketDrivenCheckout(
   if (cached && cached.expires > Date.now()) return cached.marketDriven;
 
   const { admin } = await unauthenticated.admin(shopName);
-  const marketDriven = await isMarketDrivenShop(admin);
+  const marketDriven = await isMarketDrivenShop(admin, shopName);
   shopTypes.set(shopName, {
     marketDriven,
     expires: Date.now() + SHOP_TYPE_TTL_MS,

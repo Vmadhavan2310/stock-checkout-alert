@@ -2,7 +2,29 @@ import { authenticate } from "app/shopify.server";
 import { ActionFunctionArgs } from "react-router";
 import { InventoryLevelPayload } from "app/types";
 import { processMarketInventory } from "app/utils/market-inventory.server";
-import { isMarketDrivenShop } from "app/utils/market-shipping.server";
+import {
+  isMarketDrivenShop,
+  type AdminClient,
+} from "app/utils/market-shipping.server";
+
+/** Market-driven shops. Never throws: nothing is waiting for the result. */
+async function updateMarketStock(
+  admin: AdminClient,
+  shopName: string,
+  inventoryItemId: string,
+  updatedAt: string,
+) {
+  const startedAt = Date.now();
+  try {
+    if (!(await isMarketDrivenShop(admin, shopName))) return;
+
+    await processMarketInventory({ admin, shopName, inventoryItemId, updatedAt });
+    console.log(`[shipping-engine] Finished in ${Date.now() - startedAt}ms`);
+  } catch (error) {
+    // Unknown is not zero: leave the saved stock as it is
+    console.error("[shipping-engine] Calculation failed:", error);
+  }
+}
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { payload, admin, shop } = await authenticate.webhook(request);
@@ -13,22 +35,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   const inventoryItemId = `gid://shopify/InventoryItem/${inventory_item_id}`;
 
-  // Market-driven shops
-  try {
-    if (await isMarketDrivenShop(admin)) {
-      await processMarketInventory({
-        admin,
-        shopName: shop,
-        inventoryItemId,
-        updatedAt: updated_at,
-      });
-      return new Response();
-    }
-  } catch (error) {
-    // Unknown is not zero: leave the saved stock as it is
-    console.error("[shipping-engine] Calculation failed:", error);
-    return new Response();
-  }
+  // Not awaited: Shopify resends a webhook that isn't answered in 5 seconds
+  void updateMarketStock(admin, shop, inventoryItemId, updated_at);
 
   // Delivery profile shops
   // const resp = await admin?.graphql(GETSHOPLOCATIONANDVARIANTDETAILS, {

@@ -74,16 +74,81 @@ type InventoryContextData = {
   } | null;
 };
 
+const MAX_TRIES = 5;
+const MAX_THROTTLE_WAIT_MS = 10_000;
+const MARKETS_AT_ONCE = 5;
+
+/** How long until a throttled query can run, or null for any other error. */
+function getThrottleWait(error: unknown): number | null {
+  const body = (
+    error as {
+      body?: {
+        errors?: { graphQLErrors?: { extensions?: { code?: string } }[] };
+        extensions?: {
+          cost?: {
+            requestedQueryCost?: number;
+            throttleStatus?: { currentlyAvailable: number; restoreRate: number };
+          };
+        };
+      };
+    } | null
+  )?.body;
+
+  const isThrottled = body?.errors?.graphQLErrors?.some?.(
+    ({ extensions }) => extensions?.code === "THROTTLED",
+  );
+  if (!isThrottled) return null;
+
+  const cost = body?.extensions?.cost;
+  const status = cost?.throttleStatus;
+  if (!cost?.requestedQueryCost || !status?.restoreRate) return 1000;
+
+  const missing = cost.requestedQueryCost - status.currentlyAvailable;
+  const wait = (missing / status.restoreRate) * 1000;
+  return Math.min(Math.max(wait, 500), MAX_THROTTLE_WAIT_MS);
+}
+
+/** Waits and retries when Shopify's rate limit is hit: the client doesn't. */
 const query = async <T>(
   admin: AdminClient,
   document: string,
   variables: Record<string, unknown> = {},
 ): Promise<T> => {
-  const response = await admin.graphql(document, { variables });
-  const { data } = (await response.json()) as { data?: T };
-  if (!data) throw new Error("Shopify returned no data");
-  return data;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await admin.graphql(document, { variables });
+      const { data } = (await response.json()) as { data?: T };
+      if (!data) throw new Error("Shopify returned no data");
+      return data;
+    } catch (error) {
+      const wait = getThrottleWait(error);
+      if (wait === null || attempt >= MAX_TRIES) throw error;
+
+      // The random part keeps parallel queries from retrying together
+      const delay = wait + Math.random() * 500;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
 };
+
+/** Runs `task` for every item, a few at a time. Results keep their order. */
+async function mapInParallel<T, R>(
+  items: T[],
+  limit: number,
+  task: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await task(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: limit }, worker));
+  return results;
+}
 
 /** A cut-off list would give a wrong total, so fail instead of guessing. */
 const allNodes = <T>(connection: Connection<T>, label: string): T[] => {
@@ -93,13 +158,21 @@ const allNodes = <T>(connection: Connection<T>, label: string): T[] => {
   return connection.nodes;
 };
 
+// Shops only ever move to market-driven shipping, so a yes can be remembered
+const marketDrivenShops = new Set<string>();
+
 export async function isMarketDrivenShop(
   admin: AdminClient,
+  shopName: string,
 ): Promise<boolean> {
+  if (marketDrivenShops.has(shopName)) return true;
+
   const { shop } = await query<{
     shop: { features: { marketDrivenShipping: boolean } };
   }>(admin, FETCHMARKETSHIPPING);
-  return shop.features.marketDrivenShipping;
+  const isMarketDriven = shop.features.marketDrivenShipping;
+  if (isMarketDriven) marketDrivenShops.add(shopName);
+  return isMarketDriven;
 }
 
 export async function fetchInventoryContext(
@@ -210,10 +283,28 @@ async function fetchMarketShipping(
   }
 }
 
-/** Active region markets with their own shipping rules (null if inherited). */
-export async function fetchRegionMarkets(
+const marketRequests = new Map<string, Promise<RegionMarket[]>>();
+
+/**
+ * Active region markets with their own shipping rules (null if inherited).
+ * Calls made while one is still loading share it, so a bulk stock edit doesn't
+ * load the same rules for every item. Nothing is kept once it has loaded.
+ */
+export function fetchRegionMarkets(
   admin: AdminClient,
+  shopName: string,
 ): Promise<RegionMarket[]> {
+  const pending = marketRequests.get(shopName);
+  if (pending) return pending;
+
+  const request = loadRegionMarkets(admin).finally(() =>
+    marketRequests.delete(shopName),
+  );
+  marketRequests.set(shopName, request);
+  return request;
+}
+
+async function loadRegionMarkets(admin: AdminClient): Promise<RegionMarket[]> {
   const nodes: MarketNode[] = [];
   let after: string | null = null;
 
@@ -230,7 +321,7 @@ export async function fetchRegionMarkets(
     after = endCursor;
   }
 
-  const markets: RegionMarket[] = [];
+  const markets: Omit<RegionMarket, "shipping">[] = [];
   for (const { id, status, type, conditions } of nodes) {
     const condition = conditions?.regionsCondition;
     if (status !== "ACTIVE" || type !== "REGION" || !condition) continue;
@@ -242,12 +333,11 @@ export async function fetchRegionMarkets(
     // State-only markets are not in version 1
     if (!coversAllRegions && countryCodes.length === 0) continue;
 
-    markets.push({
-      id,
-      coversAllRegions,
-      countryCodes,
-      shipping: await fetchMarketShipping(admin, id),
-    });
+    markets.push({ id, coversAllRegions, countryCodes });
   }
-  return markets;
+
+  return mapInParallel(markets, MARKETS_AT_ONCE, async (market) => ({
+    ...market,
+    shipping: await fetchMarketShipping(admin, market.id),
+  }));
 }
