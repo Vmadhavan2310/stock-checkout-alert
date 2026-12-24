@@ -1,7 +1,8 @@
 import { authenticate, unauthenticated } from "../shopify.server";
 
 // Sent by the checkout extension while development runs through ngrok.
-const CORS_HEADERS = ["ngrok-skip-browser-warning"];
+const CORS_HEADERS =
+  process.env.NODE_ENV === "production" ? [] : ["ngrok-skip-browser-warning"];
 
 // A shop's domain -> GID mapping never changes, so one lookup per process is
 // enough. Without this, every stock poll costs an Admin API call.
@@ -12,7 +13,9 @@ const shopIds = new Map<string, string>();
  * (by throwing the response), so every route using it needs a `loader`.
  */
 export async function authenticateCheckout(request: Request) {
-  const { cors, sessionToken } = await authenticate.public.checkout(request);
+  const { cors, sessionToken } = await authenticate.public.checkout(request, {
+    corsHeaders: CORS_HEADERS,
+  });
 
   const { dest } = sessionToken;
   const shopName = new URL(dest.includes("://") ? dest : `https://${dest}`)

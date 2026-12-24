@@ -1,3 +1,5 @@
+import { IS_DEV } from "../constants";
+
 export type SessionToken = typeof shopify.sessionToken;
 
 export const isAbortError = (error: unknown) =>
@@ -15,6 +17,7 @@ export async function authedFetch(
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
+      ...(IS_DEV ? { "ngrok-skip-browser-warning": "true" } : {}),
       ...(init.headers as Record<string, string> | undefined),
     },
   });
