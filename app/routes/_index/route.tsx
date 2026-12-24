@@ -5,10 +5,10 @@ import styles from "./styles.module.css";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
-  const shop = url.searchParams.get("shop");
 
-  if (shop) {
-    throw redirect(`/app?shop=${encodeURIComponent(shop)}`);
+  if (url.searchParams.get("shop")) {
+    // Keep every param: Shopify auth needs host, embedded and id_token too
+    throw redirect(`/app?${url.searchParams.toString()}`);
   }
 
   return null;
