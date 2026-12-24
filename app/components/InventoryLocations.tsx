@@ -35,12 +35,12 @@ export function InventoryLocation({
             <span className="min-w-0 flex-1 truncate text-gray-900">
               {location.name}
             </span>
-            <span className="flex items-center gap-1.5 text-xs text-emerald-800">
+            <span className={`flex items-center gap-1.5 text-xs  ${location.fulfillsOnlineOrders ? "text-emerald-800" : "text-[#5b6068]"}`}>
               <span
                 aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-emerald-600"
+                className={`h-2 w-2 rounded-full ${location.fulfillsOnlineOrders ? "bg-emerald-600 " : "bg-[#5b6068]"}`}
               />
-              Online orders
+              {location.fulfillsOnlineOrders ? "Online orders" : "No fulfillment"}
             </span>
           </li>
         ))}

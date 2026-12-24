@@ -4,6 +4,7 @@ export const LOCATIONFETCH = `
             nodes {
                 name
                 id
+                fulfillsOnlineOrders
             }
         }
         locationsCount {
