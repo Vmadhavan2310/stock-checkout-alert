@@ -151,7 +151,7 @@ Stock can change region without an inventory webhook, so these also need a recal
 - [x] The extension sends the variant ID and the buyer's country (`localization.country`).
 - [x] `api.checkout-stock` returns the same payload as before, using the selected option's stock or the region total. Store pickup and local delivery show no alert.
 - [x] Handle an unknown country. It is empty until the buyer enters a shipping address.
-- [x] Update `api.sync-stock-alert` to use the new engine.
+- [x] Update the checkout stock sync to use the new engine (now part of `api.checkout-stock`).
 - [x] Sold-out storage key: no country needed, it is rewritten when the country changes.
 
 ### Step 7: Poll by shipping option (after Step 6 works)

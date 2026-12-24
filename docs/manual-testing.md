@@ -39,7 +39,7 @@ If time is short, run **6, 7, 13, 19, 20, 22, 25, 36 and 43**. Tests 20 and 25 m
 
 ## 1. Stock alerts
 
-Files: `app/routes/api.sync-stock-alert.ts`, `app/routes/api.checkout-stock.ts`, `app/routes/webhooks.app.inventory_update.tsx`, `app/utils/inventory-helpers.server.ts`, `app/graphql/Inventory_queries.js`, `useInventoryAlert.ts`, `useStockThresholdSync.ts`
+Files: `app/routes/api.checkout-stock.ts`, `app/utils/sync-stock.server.ts`, `app/routes/webhooks.app.inventory_update.tsx`, `app/utils/inventory-helpers.server.ts`, `app/graphql/Inventory_queries.js`, `useInventoryAlert.ts`, `useStockPolling.ts`
 
 | # | Do this | Expected result | Result | Notes |
 | --- | --- | --- | --- | --- |

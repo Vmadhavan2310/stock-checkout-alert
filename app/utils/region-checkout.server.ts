@@ -1,7 +1,8 @@
-// Market-driven shops: what checkout reads, and the refresh on page load.
+// What checkout reads, and the market-driven refresh on page load.
 import type { PrismaClient } from "@prisma/client";
 import { VARIANTSYNCSTATE } from "../graphql/Inventory_queries";
 import { unauthenticated } from "../shopify.server";
+import { isGid } from "./checkout-auth.server";
 import { canSellOut } from "./inventory-helpers.server";
 import {
   getLowStockThreshold,
@@ -31,24 +32,54 @@ export async function isMarketDrivenCheckout(
   return marketDriven;
 }
 
-export type CheckoutDelivery = {
-  country: string | null;
+const MAX_LINES = 500; // Shopify's own cart limit
+
+export type StockLine = {
+  variantId: string;
   optionName: string | null;
   /** Delivery option type at checkout: shipping, local, pickup, pickupPoint */
   type: string | null;
 };
 
-/** These come from the buyer's browser, so anything unexpected is ignored. */
-export const parseCheckoutDelivery = (
-  params: URLSearchParams,
-): CheckoutDelivery => {
-  const country = params.get("country");
-  return {
-    country: country && /^[A-Z]{2}$/.test(country) ? country : null,
-    optionName: params.get("shippingOption")?.trim().slice(0, 255) || null,
-    type: params.get("deliveryType"),
-  };
+export type StockRequest = {
+  country: string | null;
+  lines: StockLine[];
+  syncVariantIds: string[];
 };
+
+const toText = (value: unknown) =>
+  typeof value === "string" ? value.trim().slice(0, 255) || null : null;
+
+/** This comes from the buyer's browser. Returns null if it isn't usable. */
+export function parseStockRequest(body: unknown): StockRequest | null {
+  const { country, lines, syncVariantIds } = (body ?? {}) as Record<
+    string,
+    unknown
+  >;
+  if (!Array.isArray(lines) || !lines.length || lines.length > MAX_LINES) {
+    return null;
+  }
+  if (!lines.every((line) => isGid(line?.variantId, "ProductVariant"))) {
+    return null;
+  }
+
+  const variantIds = new Set<string>(lines.map(({ variantId }) => variantId));
+  const toSync = new Set(Array.isArray(syncVariantIds) ? syncVariantIds : []);
+
+  return {
+    country:
+      typeof country === "string" && /^[A-Z]{2}$/.test(country)
+        ? country
+        : null,
+    lines: lines.map((line) => ({
+      variantId: line.variantId,
+      optionName: toText(line.shippingOption),
+      type: toText(line.deliveryType),
+    })),
+    // Only variants that are in the cart
+    syncVariantIds: [...variantIds].filter((id) => toSync.has(id)),
+  };
+}
 
 const toAlert = (
   variantId: string,
@@ -60,44 +91,80 @@ const toAlert = (
   inventoryQty: stock && stock.status !== "IN_STOCK" ? stock.available : null,
 });
 
-/** Same response shape as the delivery profile path. */
-export async function getRegionStockAlert(
+/** Shops still on delivery profiles: one query for the whole cart. */
+export async function getProfileStockAlerts(
   db: PrismaClient,
   shopId: string,
-  variantId: string,
-  { country, optionName, type }: CheckoutDelivery,
+  lines: StockLine[],
 ) {
-  // The engine only knows shipping stock, not store pickup or local delivery
-  if (type === "pickup" || type === "local") return toAlert(variantId, null);
+  const rows = await db.inventory_stock_alert.findMany({
+    where: { shopId, variantId: { in: lines.map((l) => l.variantId) } },
+    select: { variantId: true, status: true, inventoryQty: true },
+  });
+  const byVariant = new Map(rows.map((row) => [row.variantId, row]));
+
+  return lines.map(({ variantId }) => {
+    const row = byVariant.get(variantId);
+    return toAlert(
+      variantId,
+      row ? { status: row.status, available: row.inventoryQty } : null,
+    );
+  });
+}
+
+/** Market-driven shops: same response shape, one query for the whole cart. */
+export async function getRegionStockAlerts(
+  db: PrismaClient,
+  shopId: string,
+  country: string | null,
+  lines: StockLine[],
+) {
+  const variantId = { in: lines.map((l) => l.variantId) };
 
   if (!country) {
     // Address not entered yet: only certain if it is sold out everywhere
-    const regions = await db.region_stock.findMany({
+    const rows = await db.region_stock.findMany({
       where: { shopId, variantId },
-      select: { status: true },
-      distinct: ["status"],
+      select: { variantId: true, status: true },
+      distinct: ["variantId", "status"],
     });
-    const soldOutEverywhere =
-      regions.length === 1 && regions[0].status === "ZERO_STOCK";
-    return toAlert(
-      variantId,
-      soldOutEverywhere ? { status: "ZERO_STOCK", available: 0 } : null,
-    );
+    return lines.map((line) => {
+      const regions = rows.filter((row) => row.variantId === line.variantId);
+      const soldOutEverywhere =
+        !isCollected(line) &&
+        regions.length === 1 &&
+        regions[0].status === "ZERO_STOCK";
+      return toAlert(
+        line.variantId,
+        soldOutEverywhere ? { status: "ZERO_STOCK", available: 0 } : null,
+      );
+    });
   }
 
-  const region = await db.region_stock.findUnique({
-    where: { shopId_variantId_region: { shopId, variantId, region: country } },
+  const rows = await db.region_stock.findMany({
+    where: { shopId, variantId, region: country },
     include: { options: { where: { isCarrierCalculated: false } } },
   });
-  if (!region) return toAlert(variantId, null);
+  const byVariant = new Map(rows.map((row) => [row.variantId, row]));
 
-  // Carrier and translated names don't match: use the region total for those
-  const option = region.options.find(({ name }) => name.trim() === optionName);
-  return toAlert(
-    variantId,
-    option ?? { status: region.status, available: region.totalAvailable },
-  );
+  return lines.map((line) => {
+    const region = byVariant.get(line.variantId);
+    if (!region || isCollected(line)) return toAlert(line.variantId, null);
+
+    // Carrier and translated names don't match: use the region total for those
+    const option = region.options.find(
+      ({ name }) => name.trim() === line.optionName,
+    );
+    return toAlert(
+      line.variantId,
+      option ?? { status: region.status, available: region.totalAvailable },
+    );
+  });
 }
+
+// The engine only knows shipping stock, not store pickup or local delivery
+const isCollected = ({ type }: StockLine) =>
+  type === "pickup" || type === "local";
 
 type VariantSyncState = {
   shop: {

@@ -103,7 +103,7 @@ declare module './src/hooks/useReportAlertActivity.ts' {
 }
 
 //@ts-ignore
-declare module './src/hooks/useStockThresholdSync.ts' {
+declare module './src/hooks/useStockPolling.ts' {
   const shopify: import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
   const globalThis: { shopify: typeof shopify };
 }
@@ -115,13 +115,19 @@ declare module './src/hooks/useZeroProductsSync.ts' {
 }
 
 //@ts-ignore
-declare module './src/utils/delivery.ts' {
+declare module './src/utils/stockSnapshot.ts' {
   const shopify: import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
   const globalThis: { shopify: typeof shopify };
 }
 
 //@ts-ignore
 declare module './src/utils/config.ts' {
+  const shopify: import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
+  const globalThis: { shopify: typeof shopify };
+}
+
+//@ts-ignore
+declare module './src/utils/delivery.ts' {
   const shopify: import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
   const globalThis: { shopify: typeof shopify };
 }

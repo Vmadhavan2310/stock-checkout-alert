@@ -1,7 +1,17 @@
 import { useEffect, useState } from "preact/hooks";
-import { INITIAL_ALERT, POLL_INTERVAL_MS, STOCK_API_URL } from "../constants";
+import {
+  INITIAL_ALERT,
+  SNAPSHOT_MAX_AGE_MS,
+  SNAPSHOT_READ_MS,
+  STOCK_SNAPSHOT_KEY,
+} from "../constants";
 import { InventoryAlert } from "../types";
-import { authedFetch, SessionToken } from "../utils/api";
+import {
+  stockKey,
+  type StockLine,
+  type StockSnapshot,
+  type Storage,
+} from "../utils/stockSnapshot";
 
 const isSameAlert = (a: InventoryAlert, b: InventoryAlert) =>
   a.variantId === b.variantId &&
@@ -9,72 +19,46 @@ const isSameAlert = (a: InventoryAlert, b: InventoryAlert) =>
   a.isLowInventory === b.isLowInventory &&
   a.inventoryQty === b.inventoryQty;
 
-type DeliveryContext = {
-  country?: string;
-  shippingOption?: string;
-  deliveryType?: string;
-};
-
 /**
- * Polls the backend for the variant's inventory state, and checks again at
- * once when the buyer changes country or shipping option.
+ * This line's stock, from the shared result written by useStockPolling.
+ * Storage has no change event, so it is read on a short timer.
  */
 export function useInventoryAlert(
-  variantId: string,
-  sessionToken: SessionToken,
-  { country, shippingOption, deliveryType }: DeliveryContext,
+  storage: Storage,
+  country: string | undefined,
+  line: StockLine,
 ): InventoryAlert {
   const [alert, setAlert] = useState<InventoryAlert>(INITIAL_ALERT);
+  const key = stockKey(country, line);
 
   useEffect(() => {
     let active = true;
     let timeoutId: ReturnType<typeof setTimeout>;
-    const controller = new AbortController();
 
-    const params = [`variantId=${encodeURIComponent(variantId)}`];
-    if (country) params.push(`country=${encodeURIComponent(country)}`);
-    if (shippingOption) {
-      params.push(`shippingOption=${encodeURIComponent(shippingOption)}`);
-    }
-    if (deliveryType) {
-      params.push(`deliveryType=${encodeURIComponent(deliveryType)}`);
-    }
-    const url = `${STOCK_API_URL}?${params.join("&")}`;
-
-    const checkInventory = async () => {
+    const readSnapshot = async () => {
       try {
-        const response = await authedFetch(sessionToken, url, {
-          method: "GET",
-          signal: controller.signal,
-        });
+        const snapshot = await storage.read<StockSnapshot>(STOCK_SNAPSHOT_KEY);
+        if (!active || !snapshot) return;
+        if (Date.now() - snapshot.savedAt > SNAPSHOT_MAX_AGE_MS) return;
 
-        if (!response.ok) {
-          throw new Error(`Stock request failed: ${response.status}`);
-        }
-
-        const data: InventoryAlert = await response.json();
-
-        if (active) {
-          setAlert((prev) => (isSameAlert(prev, data) ? prev : data));
-        }
+        // Missing right after a change: keep the last alert until it arrives
+        const next = snapshot.alerts[key];
+        if (next) setAlert((prev) => (isSameAlert(prev, next) ? prev : next));
       } catch (error) {
-        if (active) console.error("Inventory polling error:", error);
+        if (active) console.error("Reading shared stock failed:", error);
       } finally {
-        if (active) {
-          timeoutId = setTimeout(checkInventory, POLL_INTERVAL_MS);
-        }
+        if (active) timeoutId = setTimeout(readSnapshot, SNAPSHOT_READ_MS);
       }
     };
 
-    checkInventory();
+    void readSnapshot();
 
     return () => {
       active = false;
-      controller.abort();
       clearTimeout(timeoutId);
     };
-  }, [variantId, sessionToken, country, shippingOption, deliveryType]);
+  }, [storage, key]);
 
   // After a line is swapped, ignore the previous variant's state
-  return alert.variantId === variantId ? alert : INITIAL_ALERT;
+  return alert.variantId === line.variantId ? alert : INITIAL_ALERT;
 }

@@ -3,9 +3,13 @@ import { CheckoutConfig, InventoryAlert } from "./types";
 export const API_BASE_URL =
   "https://alive-singing-confined.ngrok-free.dev/api";
 export const STOCK_API_URL = `${API_BASE_URL}/checkout-stock`;
-export const STOCK_SYNC_URL = `${API_BASE_URL}/sync-stock-alert`;
 
-export const POLL_INTERVAL_MS = 5000;
+export const POLL_INTERVAL_MS = 3000;
+// How often each cart line reads the shared result (local, no network)
+export const SNAPSHOT_READ_MS = 500;
+// Older results, such as from before a page reload, are ignored
+export const SNAPSHOT_MAX_AGE_MS = 15000;
+export const STOCK_SNAPSHOT_KEY = "stockSnapshot";
 export const soldOutKey = (variantId: string) => `soldOut:${variantId}`;
 // The sold-out item whose suggestions stay visible once the buyer adds one
 export const UPSELL_ANCHOR_KEY = "upsellAnchor";

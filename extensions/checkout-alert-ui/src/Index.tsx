@@ -4,10 +4,10 @@ import { useState } from "preact/hooks";
 import { useCheckoutConfig } from "./hooks/useCheckoutConfig";
 import { useInventoryAlert } from "./hooks/useInventoryAlert";
 import { useReportAlertActivity } from "./hooks/useReportAlertActivity";
-import { useStockThresholdSync } from "./hooks/useStockThresholdSync";
+import { useStockPolling } from "./hooks/useStockPolling";
 import { useZeroProductsSync } from "./hooks/useZeroProductsSync";
 import { removeVariant } from "./utils/cartLines";
-import { getSelectedDelivery } from "./utils/delivery";
+import { getStockLine } from "./utils/stockSnapshot";
 
 export default () => {
   render(<Index />, document.body);
@@ -32,15 +32,26 @@ function Index() {
   const productTitle = line.merchandise.title;
 
   const { stockAlert: stockConfig } = useCheckoutConfig(appMetafields);
-  const delivery = getSelectedDelivery(deliveryGroups.value, line.id);
-  const inventoryAlert = useInventoryAlert(variantId, sessionToken, {
-    country: localization.country.value?.isoCode,
-    shippingOption: delivery.optionName,
-    deliveryType: delivery.type,
+  const country = localization.country.value?.isoCode;
+  const cartLines = lines.value ?? [];
+
+  // Every line runs its own copy of this extension, so only the first one
+  // calls the API, for the whole cart. The rest read its result from storage.
+  useStockPolling({
+    enabled: cartLines[0]?.id === line.id,
+    country,
+    stockLines: cartLines.map((l) => getStockLine(l, deliveryGroups.value)),
+    threshold: stockConfig.lowStockThreshold,
+    sessionToken,
+    storage,
   });
+  const inventoryAlert = useInventoryAlert(
+    storage,
+    country,
+    getStockLine(line, deliveryGroups.value),
+  );
 
   useZeroProductsSync(storage, variantId, inventoryAlert.isZeroInventory);
-  useStockThresholdSync(variantId, stockConfig.lowStockThreshold, sessionToken);
 
   const handleRemove = async () => {
     if (!stockConfig.allowRemove) return;

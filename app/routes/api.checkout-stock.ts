@@ -1,51 +1,52 @@
-import type { LoaderFunctionArgs } from "react-router";
+import type { ActionFunctionArgs } from "react-router";
 import db from "../db.server";
 import {
   authenticateCheckout,
   getShopId,
-  isGid,
+  preflightOnlyLoader,
 } from "../utils/checkout-auth.server";
 import {
-  getRegionStockAlert,
+  getProfileStockAlerts,
+  getRegionStockAlerts,
   isMarketDrivenCheckout,
-  parseCheckoutDelivery,
+  parseStockRequest,
 } from "../utils/region-checkout.server";
+import { syncVariants } from "../utils/sync-stock.server";
 
-export const loader = async ({ request }: LoaderFunctionArgs) => {
+export const loader = preflightOnlyLoader;
+
+/**
+ * Stock for the whole cart in one call. Alerts come back in the order of the
+ * requested lines. Variants in `syncVariantIds` are also refreshed.
+ */
+export const action = async ({ request }: ActionFunctionArgs) => {
   const { cors, shopName } = await authenticateCheckout(request);
-  const { searchParams } = new URL(request.url);
-  const variantId = searchParams.get("variantId");
 
-  if (!isGid(variantId, "ProductVariant")) {
+  if (request.method !== "POST") {
     return cors(
-      Response.json({ error: "A valid variant ID is required" }, { status: 400 }),
+      Response.json({ error: "Method not allowed" }, { status: 405 }),
     );
+  }
+
+  const body = parseStockRequest(await request.json().catch(() => null));
+  if (!body) {
+    return cors(
+      Response.json({ error: "Invalid stock request" }, { status: 400 }),
+    );
+  }
+
+  // Not awaited, so saved stock shows at once; the next poll reads the refresh
+  if (body.syncVariantIds.length > 0) {
+    void syncVariants(shopName, body.syncVariantIds);
   }
 
   try {
     const shopId = await getShopId(shopName);
+    const alerts = (await isMarketDrivenCheckout(shopName))
+      ? await getRegionStockAlerts(db, shopId, body.country, body.lines)
+      : await getProfileStockAlerts(db, shopId, body.lines);
 
-    if (await isMarketDrivenCheckout(shopName)) {
-      const delivery = parseCheckoutDelivery(searchParams);
-      return cors(
-        Response.json(
-          await getRegionStockAlert(db, shopId, variantId, delivery),
-        ),
-      );
-    }
-
-    const stockAlert = await db.inventory_stock_alert.findUnique({
-      where: { shopId_variantId: { shopId, variantId } },
-    });
-
-    return cors(
-      Response.json({
-        variantId,
-        isZeroInventory: stockAlert?.status === "ZERO_STOCK",
-        isLowInventory: stockAlert?.status === "LOW_STOCK",
-        inventoryQty: stockAlert?.inventoryQty ?? null,
-      }),
-    );
+    return cors(Response.json({ alerts }));
   } catch (error) {
     console.error("Failed to read checkout stock:", error);
     return cors(
