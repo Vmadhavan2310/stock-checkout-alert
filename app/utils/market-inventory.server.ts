@@ -14,6 +14,12 @@ import {
 } from "./market-shipping.server";
 import { clearRegionStock, saveRegionStock } from "./region-stock.server";
 
+/** The merchant's saved threshold, or the default if there isn't a valid one. */
+export const getLowStockThreshold = (saved: unknown): number =>
+  Number(saved) > 0
+    ? Number(saved)
+    : defaultConfig.stockAlert.lowStockThreshold;
+
 export async function processMarketInventory({
   admin,
   shopName,
@@ -43,10 +49,7 @@ export async function processMarketInventory({
   if (variants.length === 0) return;
 
   const regionShipping = resolveRegionShipping(await fetchRegionMarkets(admin));
-  const lowStockThreshold =
-    context.savedThreshold > 0
-      ? context.savedThreshold
-      : defaultConfig.stockAlert.lowStockThreshold;
+  const lowStockThreshold = getLowStockThreshold(context.savedThreshold);
 
   console.log(
     "[shipping-engine] Stock by location:",

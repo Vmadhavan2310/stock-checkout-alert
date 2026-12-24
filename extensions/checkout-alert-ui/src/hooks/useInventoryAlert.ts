@@ -9,10 +9,20 @@ const isSameAlert = (a: InventoryAlert, b: InventoryAlert) =>
   a.isLowInventory === b.isLowInventory &&
   a.inventoryQty === b.inventoryQty;
 
-/** Polls the backend for the variant's inventory state. */
+type DeliveryContext = {
+  country?: string;
+  shippingOption?: string;
+  deliveryType?: string;
+};
+
+/**
+ * Polls the backend for the variant's inventory state, and checks again at
+ * once when the buyer changes country or shipping option.
+ */
 export function useInventoryAlert(
   variantId: string,
   sessionToken: SessionToken,
+  { country, shippingOption, deliveryType }: DeliveryContext,
 ): InventoryAlert {
   const [alert, setAlert] = useState<InventoryAlert>(INITIAL_ALERT);
 
@@ -21,13 +31,22 @@ export function useInventoryAlert(
     let timeoutId: ReturnType<typeof setTimeout>;
     const controller = new AbortController();
 
+    const params = [`variantId=${encodeURIComponent(variantId)}`];
+    if (country) params.push(`country=${encodeURIComponent(country)}`);
+    if (shippingOption) {
+      params.push(`shippingOption=${encodeURIComponent(shippingOption)}`);
+    }
+    if (deliveryType) {
+      params.push(`deliveryType=${encodeURIComponent(deliveryType)}`);
+    }
+    const url = `${STOCK_API_URL}?${params.join("&")}`;
+
     const checkInventory = async () => {
       try {
-        const response = await authedFetch(
-          sessionToken,
-          `${STOCK_API_URL}?variantId=${encodeURIComponent(variantId)}`,
-          { method: "GET", signal: controller.signal },
-        );
+        const response = await authedFetch(sessionToken, url, {
+          method: "GET",
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           throw new Error(`Stock request failed: ${response.status}`);
@@ -54,7 +73,7 @@ export function useInventoryAlert(
       controller.abort();
       clearTimeout(timeoutId);
     };
-  }, [variantId, sessionToken]);
+  }, [variantId, sessionToken, country, shippingOption, deliveryType]);
 
   // After a line is swapped, ignore the previous variant's state
   return alert.variantId === variantId ? alert : INITIAL_ALERT;

@@ -7,6 +7,7 @@ import { useReportAlertActivity } from "./hooks/useReportAlertActivity";
 import { useStockThresholdSync } from "./hooks/useStockThresholdSync";
 import { useZeroProductsSync } from "./hooks/useZeroProductsSync";
 import { removeVariant } from "./utils/cartLines";
+import { getSelectedDelivery } from "./utils/delivery";
 
 export default () => {
   render(<Index />, document.body);
@@ -20,6 +21,8 @@ function Index() {
     appMetafields,
     storage,
     sessionToken,
+    localization,
+    deliveryGroups,
   } = shopify;
   const [removal, setRemoval] = useState<"idle" | "pending" | "failed">("idle");
   const line = target.value;
@@ -29,7 +32,12 @@ function Index() {
   const productTitle = line.merchandise.title;
 
   const { stockAlert: stockConfig } = useCheckoutConfig(appMetafields);
-  const inventoryAlert = useInventoryAlert(variantId, sessionToken);
+  const delivery = getSelectedDelivery(deliveryGroups.value, line.id);
+  const inventoryAlert = useInventoryAlert(variantId, sessionToken, {
+    country: localization.country.value?.isoCode,
+    shippingOption: delivery.optionName,
+    deliveryType: delivery.type,
+  });
 
   useZeroProductsSync(storage, variantId, inventoryAlert.isZeroInventory);
   useStockThresholdSync(variantId, stockConfig.lowStockThreshold, sessionToken);

@@ -148,19 +148,19 @@ Stock can change region without an inventory webhook, so these also need a recal
 
 ### Step 6: Poll by region
 
-- [ ] The extension sends the variant ID and the buyer's country (`localization.country`).
-- [ ] `api.checkout-stock` returns the region's total and status, plus the options list.
-- [ ] Handle an unknown country. It is empty until the buyer enters a shipping address.
-- [ ] Update `api.sync-stock-alert` to use the new engine.
-- [ ] Include the country in the sold-out storage key.
+- [x] The extension sends the variant ID and the buyer's country (`localization.country`).
+- [x] `api.checkout-stock` returns the same payload as before, using the selected option's stock or the region total. Store pickup and local delivery show no alert.
+- [x] Handle an unknown country. It is empty until the buyer enters a shipping address.
+- [x] Update `api.sync-stock-alert` to use the new engine.
+- [x] Sold-out storage key: no country needed, it is rewritten when the country changes.
 
 ### Step 7: Poll by shipping option (after Step 6 works)
 
 We found no documented ID linking the option selected at checkout to the Admin shipping option. Matching by name can fail when names are translated, duplicated or come from a carrier.
 
 - [ ] Test on the dev store what checkout returns for the selected option.
-- [ ] If it matches exactly one saved option, show that option's stock.
-- [ ] Otherwise, show the region total.
+- [x] If it matches exactly one saved option, show that option's stock.
+- [x] Otherwise, show the region total.
 
 **Done when:** changing the country at checkout changes the stock message correctly.
 

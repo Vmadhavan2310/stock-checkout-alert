@@ -5,10 +5,16 @@ import {
   getShopId,
   isGid,
 } from "../utils/checkout-auth.server";
+import {
+  getRegionStockAlert,
+  isMarketDrivenCheckout,
+  parseCheckoutDelivery,
+} from "../utils/region-checkout.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { cors, shopName } = await authenticateCheckout(request);
-  const variantId = new URL(request.url).searchParams.get("variantId");
+  const { searchParams } = new URL(request.url);
+  const variantId = searchParams.get("variantId");
 
   if (!isGid(variantId, "ProductVariant")) {
     return cors(
@@ -18,6 +24,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   try {
     const shopId = await getShopId(shopName);
+
+    if (await isMarketDrivenCheckout(shopName)) {
+      const delivery = parseCheckoutDelivery(searchParams);
+      return cors(
+        Response.json(
+          await getRegionStockAlert(db, shopId, variantId, delivery),
+        ),
+      );
+    }
+
     const stockAlert = await db.inventory_stock_alert.findUnique({
       where: { shopId_variantId: { shopId, variantId } },
     });

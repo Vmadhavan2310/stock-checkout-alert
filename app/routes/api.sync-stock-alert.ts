@@ -18,6 +18,10 @@ import {
   isGid,
   preflightOnlyLoader,
 } from "../utils/checkout-auth.server";
+import {
+  isMarketDrivenCheckout,
+  syncRegionStock,
+} from "../utils/region-checkout.server";
 
 export const loader = preflightOnlyLoader;
 
@@ -40,6 +44,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
 
   try {
+    if (await isMarketDrivenCheckout(shopName)) {
+      const found = await syncRegionStock(db, shopName, variantId);
+      return cors(
+        found
+          ? Response.json({ success: true })
+          : Response.json({ error: "Variant not found" }, { status: 404 }),
+      );
+    }
+
     const { admin } = await unauthenticated.admin(shopName);
     const resp = await admin.graphql(VARIANTPROFILESTOCK, {
       variables: { variantId },

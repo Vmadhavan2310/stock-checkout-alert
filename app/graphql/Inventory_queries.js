@@ -382,3 +382,21 @@ export const MARKETSHIPPINGOPTIONS = `
         }
     }
 `;
+
+export const VARIANTSYNCSTATE = `
+    query VariantSyncState($variantId: ID!) {
+        shop {
+            id
+            metafield(namespace: "$app", key: "checkout_config") {
+                jsonValue
+            }
+        }
+        productVariant(id: $variantId) {
+            inventoryPolicy
+            inventoryItem {
+                id
+                tracked
+            }
+        }
+    }
+`;

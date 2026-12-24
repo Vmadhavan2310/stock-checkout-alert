@@ -115,6 +115,12 @@ declare module './src/hooks/useZeroProductsSync.ts' {
 }
 
 //@ts-ignore
+declare module './src/utils/delivery.ts' {
+  const shopify: import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
+  const globalThis: { shopify: typeof shopify };
+}
+
+//@ts-ignore
 declare module './src/utils/config.ts' {
   const shopify: import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
   const globalThis: { shopify: typeof shopify };
