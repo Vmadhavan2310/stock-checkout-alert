@@ -12,9 +12,7 @@ const shopIds = new Map<string, string>();
  * (by throwing the response), so every route using it needs a `loader`.
  */
 export async function authenticateCheckout(request: Request) {
-  const { cors, sessionToken } = await authenticate.public.checkout(request, {
-    corsHeaders: CORS_HEADERS,
-  });
+  const { cors, sessionToken } = await authenticate.public.checkout(request);
 
   const { dest } = sessionToken;
   const shopName = new URL(dest.includes("://") ? dest : `https://${dest}`)
