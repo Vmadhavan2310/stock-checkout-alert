@@ -15,6 +15,9 @@ export const POLL_INTERVAL_MS = 3000;
 // never stops: a returning buyer can pay without us seeing any activity.
 export const IDLE_AFTER_MS = 5 * 60 * 1000;
 export const IDLE_POLL_INTERVAL_MS = 30000;
+// How often an open checkout asks the backend to recalculate its stock, to pick
+// up market, shipping and location changes
+export const RESYNC_INTERVAL_MS = 5 * 60 * 1000;
 // After repeated failures the wait doubles each time, up to this
 export const MAX_RETRY_INTERVAL_MS = 60000;
 export const STOCK_TIMEOUT_MS = 10000;

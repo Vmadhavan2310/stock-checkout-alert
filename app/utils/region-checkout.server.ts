@@ -12,7 +12,9 @@ import { isMarketDrivenShop } from "./market-shipping.server";
 import { clearRegionStock } from "./region-stock.server";
 
 const SHOP_TYPE_TTL_MS = 10 * 60 * 1000;
-const STOCK_MAX_AGE_MS = 10 * 60 * 1000;
+// Short, because market, shipping and location changes send us no webhook. Only
+// stops many checkouts with the same product from repeating the calculation.
+const STOCK_MAX_AGE_MS = 60 * 1000;
 
 const shopTypes = new Map<string, { marketDriven: boolean; expires: number }>();
 
@@ -180,7 +182,8 @@ type VariantSyncState = {
 };
 
 /**
- * Refreshes a variant when checkout loads. One light query decides whether the
+ * Refreshes a variant when checkout loads, and again every few minutes while it
+ * stays open. One light query decides whether the
  * full calculation is needed. Returns false if the variant doesn't exist.
  */
 export async function syncRegionStock(

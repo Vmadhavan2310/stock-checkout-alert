@@ -4,6 +4,7 @@ import {
   IDLE_POLL_INTERVAL_MS,
   MAX_RETRY_INTERVAL_MS,
   POLL_INTERVAL_MS,
+  RESYNC_INTERVAL_MS,
   STOCK_API_URL,
   STOCK_SNAPSHOT_KEY,
   STOCK_TIMEOUT_MS,
@@ -51,8 +52,8 @@ export function useStockPolling({
   sessionToken,
   storage,
 }: Options) {
-  // Variants the backend was already asked to refresh, per threshold
-  const syncedRef = useRef(new Set<string>());
+  // When the backend was last asked to refresh each variant, per threshold
+  const syncedRef = useRef(new Map<string, number>());
   // Failures in a row. Kept when polling restarts, so that cart changes during
   // an outage don't bring back the fast pace.
   const failuresRef = useRef(0);
@@ -89,7 +90,13 @@ export function useStockPolling({
       try {
         const syncVariantIds = [
           ...new Set(requested.map((l) => l.variantId)),
-        ].filter((id) => !syncedRef.current.has(syncKey(id)));
+        ].filter((id) => {
+          const syncedAt = syncedRef.current.get(syncKey(id));
+          return (
+            syncedAt === undefined ||
+            Date.now() - syncedAt >= RESYNC_INTERVAL_MS
+          );
+        });
 
         const response = await authedFetch(sessionToken, STOCK_API_URL, {
           method: "POST",
@@ -102,7 +109,9 @@ export function useStockPolling({
         if (!response.ok) {
           throw new Error(`Stock request failed: ${response.status}`);
         }
-        syncVariantIds.forEach((id) => syncedRef.current.add(syncKey(id)));
+        syncVariantIds.forEach((id) =>
+          syncedRef.current.set(syncKey(id), Date.now()),
+        );
 
         const { alerts }: { alerts: InventoryAlert[] } = await response.json();
         if (!active) return;

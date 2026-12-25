@@ -74,7 +74,7 @@ Load the shipping rules:
 - [ ] Load active markets with their regions, shipping options and rate groups.
 - [ ] If a market's shipping is `null`, use its parent's shipping.
 - [ ] If `isEnabled` is false, that market has no shipping.
-- [ ] Save the rules in a cache. Don't reload every market on every webhook.
+- [x] Save the rules in a cache (in memory, 1 minute). Don't reload every market on every webhook.
 
 Match each active shipping option:
 
@@ -133,6 +133,7 @@ Carrier-calculated options have no `name`. Use the carrier service name instead.
 
 Stock can change region without an inventory webhook, so these also need a recalculation:
 
+- [x] Checkout load: recalculate the cart's variants if saved more than 1 minute ago, and again every 5 minutes while checkout stays open.
 - [ ] Markets created, updated or deleted: reload the rules and recalculate all options.
 - [ ] Locations updated, activated, deactivated or deleted: same.
 - [ ] Product added to or removed from a collection: recalculate that product.

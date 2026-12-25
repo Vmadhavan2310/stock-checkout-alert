@@ -283,24 +283,28 @@ async function fetchMarketShipping(
   }
 }
 
+// How long a change to markets or shipping options can go unnoticed here
+const MARKETS_TTL_MS = 60 * 1000;
+
 const marketRequests = new Map<string, Promise<RegionMarket[]>>();
 
 /**
  * Active region markets with their own shipping rules (null if inherited).
- * Calls made while one is still loading share it, so a bulk stock edit doesn't
- * load the same rules for every item. Nothing is kept once it has loaded.
+ * Shared by every call for the shop, while loading and for a minute after, so
+ * busy checkouts and bulk stock edits don't reload the same rules each time.
+ * A failed load isn't kept.
  */
 export function fetchRegionMarkets(
   admin: AdminClient,
   shopName: string,
 ): Promise<RegionMarket[]> {
-  const pending = marketRequests.get(shopName);
-  if (pending) return pending;
+  const saved = marketRequests.get(shopName);
+  if (saved) return saved;
 
-  const request = loadRegionMarkets(admin).finally(() =>
-    marketRequests.delete(shopName),
-  );
+  const forget = () => marketRequests.delete(shopName);
+  const request = loadRegionMarkets(admin);
   marketRequests.set(shopName, request);
+  request.then(() => setTimeout(forget, MARKETS_TTL_MS).unref(), forget);
   return request;
 }
 
