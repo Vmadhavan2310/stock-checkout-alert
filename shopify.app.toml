@@ -35,3 +35,6 @@ redirect_urls = [
 [shop.metafields.app.checkout_config]
 name = "Checkout configuration"
 type = "json"
+
+[sidekick]
+extensions_summary = "Answer questions about Stock checkout alert: setup, low-stock and sold-out alerts, stock detection, replacement suggestions, settings and troubleshooting."

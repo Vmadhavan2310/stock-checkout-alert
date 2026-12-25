@@ -1,0 +1,15 @@
+api_version = "2027-01"
+
+[[extensions]]
+# Change the merchant-facing name of the extension in locales/en.default.json
+name = "t:name"
+handle = "stock-alert-insight"
+type = "ui_extension"
+uid = "0b3dfb5c-0810-699e-9fae-ccd2bd910f1b35243044"
+description = "t:description"
+
+[[extensions.targeting]]
+module = "./src/index.js"
+target = "admin.app.tools.data"
+tools = "./tools.json"
+instructions = "./instructions.md"

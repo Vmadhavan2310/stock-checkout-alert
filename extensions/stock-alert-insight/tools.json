@@ -1,0 +1,36 @@
+[
+  {
+    "$schema": "https://extensions.shopifycdn.com/shopifycloud/schemas/v1/tool.json",
+    "name": "searchFaqs",
+    "description": "Get the frequently asked questions and answers about the Stock checkout alert app: what it does, low-stock and sold-out alerts, inventory checks, replacement suggestions, setup, settings, status badge, troubleshooting and support. Returns every FAQ; takes no input.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "FAQ": {
+          "type": "array",
+          "description": "All FAQs for the app",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": {
+                "type": "string",
+                "description": "The merchant question"
+              },
+              "answer": {
+                "type": "string",
+                "description": "The approved answer"
+              }
+            },
+            "required": ["question", "answer"]
+          }
+        }
+      },
+      "required": ["FAQ"]
+    }
+  }
+]
