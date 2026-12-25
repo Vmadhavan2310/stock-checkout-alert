@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
-client_id = "5e18016c27b5cedfa3cb8d4b0f892298"
-name = "Stock checkout alert"
+client_id = "a200102c3547931dc5e06264f7d05ebc"
+name = "Tarchon Checkout Stock Alerts"
 application_url = "https://stock-checkout-alert.onrender.com"
 embedded = true
 
