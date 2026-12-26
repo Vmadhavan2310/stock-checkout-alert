@@ -430,7 +430,7 @@ export default function Index() {
             </div>
           )}
           <Banner
-            stockAlertActive={checkoutConfig.stockAlert.enabled}
+            stockAlertActive={alertsOn}
             isPlaced={placement?.stockAlert}
             needsSetup={!isConfigured}
           />

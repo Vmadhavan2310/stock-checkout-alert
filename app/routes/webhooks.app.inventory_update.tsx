@@ -1,7 +1,10 @@
 import { authenticate } from "app/shopify.server";
 import { ActionFunctionArgs } from "react-router";
 import { InventoryLevelPayload } from "app/types";
-import { processMarketInventory } from "app/utils/market-inventory.server";
+import {
+  getLowStockThreshold,
+  processMarketInventory,
+} from "app/utils/market-inventory.server";
 import {
   isMarketDrivenShop,
   type AdminClient,
@@ -72,9 +75,9 @@ async function updateStock(
         productId: fetchedData?.inventoryItem?.variant?.product?.id,
         inventoryItemId,
         inventoryQty: totalQuantity,
-        lowStockThreshold:
-          fetchedData?.shop?.metafield?.jsonValue?.stockAlert?.lowStockThreshold ??
-          10,
+        lowStockThreshold: getLowStockThreshold(
+          fetchedData?.shop?.metafield?.jsonValue?.stockAlert?.lowStockThreshold,
+        ),
         updatedAt: new Date(updated_at),
       };
       await updateInventoryStockAlert(db, stockAlertData);

@@ -14,11 +14,16 @@ import {
 } from "./market-shipping.server";
 import { clearRegionStock, saveRegionStock } from "./region-stock.server";
 
-/** The merchant's saved threshold, or the default if there isn't a valid one. */
-export const getLowStockThreshold = (saved: unknown): number =>
-  Number(saved) > 0
-    ? Number(saved)
+/**
+ * The merchant's saved threshold, or the default if there isn't a valid one.
+ * Rounded down, because the database only takes whole numbers.
+ */
+export const getLowStockThreshold = (saved: unknown): number => {
+  const threshold = Math.floor(Number(saved));
+  return threshold >= 1
+    ? threshold
     : defaultConfig.stockAlert.lowStockThreshold;
+};
 
 export async function processMarketInventory({
   admin,

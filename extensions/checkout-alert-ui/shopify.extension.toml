@@ -28,7 +28,6 @@ target = "purchase.checkout.cart-line-item.render-after"
 # Gives your extension access to directly query Shopify’s storefront API.
 # https://shopify.dev/docs/apps/build/checkout/capabilities#storefront-api-access
 api_access = true
-block_progress = true
 network_access = true
 
 # Gives your extension access to make external network calls, using the

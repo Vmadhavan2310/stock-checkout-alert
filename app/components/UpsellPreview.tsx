@@ -14,7 +14,9 @@ export default function UpsellPreview({
     : fallbackProductsUpsell;
 
   const displayProducts = (
-    manualProducts.length ? manualProducts : availableProducts
+    smartUpsell.source === "manual" && manualProducts.length
+      ? manualProducts
+      : availableProducts
   ).slice(0, maxProducts);
   const isSingleProduct = displayProducts.length === 1;
   const visibleCount = smartUpsell.layout === "grid" ? 4 : 2;

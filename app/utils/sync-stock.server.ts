@@ -1,5 +1,4 @@
 // Refreshes saved stock when a checkout loads, for both kinds of shops.
-import { defaultConfig } from "app/constants";
 import { VARIANTPROFILESTOCK } from "app/graphql/Inventory_queries";
 import { unauthenticated } from "app/shopify.server";
 import type { StockProfileData } from "extensions/checkout-alert-ui/src/types";
@@ -9,6 +8,7 @@ import {
   clearStockAlert,
   updateInventoryStockAlert,
 } from "./inventory-helpers.server";
+import { getLowStockThreshold } from "./market-inventory.server";
 import { isMarketDrivenCheckout, syncRegionStock } from "./region-checkout.server";
 import {
   getActiveProfileLocationIds,
@@ -39,7 +39,7 @@ async function syncProfileStock(shopName: string, variantId: string) {
   }
 
   // The threshold comes from the merchant's saved settings, never the buyer.
-  const savedThreshold = Number(
+  const lowStockThreshold = getLowStockThreshold(
     data.shop.metafield?.jsonValue?.stockAlert?.lowStockThreshold,
   );
 
@@ -50,10 +50,7 @@ async function syncProfileStock(shopName: string, variantId: string) {
     productId: product.id,
     inventoryItemId: inventoryItem.id,
     inventoryQty: getTotalProfileAvailableQuantity(data, locationIds),
-    lowStockThreshold:
-      savedThreshold > 0
-        ? savedThreshold
-        : defaultConfig.stockAlert.lowStockThreshold,
+    lowStockThreshold,
     updatedAt: new Date(),
   });
 }

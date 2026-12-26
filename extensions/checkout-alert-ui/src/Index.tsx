@@ -8,6 +8,7 @@ import { useStockPolling } from "./hooks/useStockPolling";
 import { useZeroProductsSync } from "./hooks/useZeroProductsSync";
 import { removeVariant } from "./utils/cartLines";
 import { getStockLine } from "./utils/stockSnapshot";
+import { formatLowStockMessage } from "./utils/text";
 
 export default () => {
   render(<Index />, document.body);
@@ -115,9 +116,9 @@ function Index() {
 
   if (!isLowAlert) return null;
   
-  const lowStockMessage = stockConfig.lowStockMessage.replace(
-    /\{\{\s*qty\s*\}\}/gi,
-    stockConfig.showExactQuantity ? String(inventoryAlert.inventoryQty) : "",
+  const lowStockMessage = formatLowStockMessage(
+    stockConfig.lowStockMessage,
+    stockConfig.showExactQuantity ? inventoryAlert.inventoryQty : null,
   );
 
   return (

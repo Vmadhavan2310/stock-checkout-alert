@@ -86,7 +86,7 @@ export const updateInventoryStockAlert = async (
 
   if (inventoryQty <= 0) {
     status = StockAlertStatus.ZERO_STOCK;
-  } else if (inventoryQty < lowStockThreshold) {
+  } else if (inventoryQty <= lowStockThreshold) {
     status = StockAlertStatus.LOW_STOCK;
   }
 

@@ -129,7 +129,6 @@ Files: `app/routes/api.record-activity.ts`, `app/utils/checkout-auth.server.ts`
 
 Don't report these as new bugs:
 
-- No alert when stock is **exactly** the threshold.
 - No warning when the cart holds more than what's left, such as 5 in the cart with 3 in stock.
 - Manual products show the price and availability saved when they were picked.
 - Shopify's sold-out popup still appears if the buyer ignores the alert and pays with the sold-out item in the cart.
@@ -141,7 +140,7 @@ Include the test number, what you saw, a screenshot, and any red errors from the
 
 ### Reported bug
 
-- Hurry!!. Only few left {{aty}} - shows exactly, when dynamic variable is wrong, need to remove it. 
+- Hurry!!. Only few left {{Qty}} - shows exactly, when dynamic variable is wrong, need to remove it. 
 
 - Even disabled Let buyers remove sold-out items options still the remove button visible in checkout page. 
 

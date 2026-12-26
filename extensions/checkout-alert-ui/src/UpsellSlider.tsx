@@ -356,7 +356,7 @@ function UpsellSlider() {
           >
             {visible.map((product) => (
               <Card
-                key={product.id}
+                key={getVariantId(product) ?? product.id}
                 product={product}
                 charsPerLine={charsPerLine}
                 loading={loadingVariantId === getVariantId(product)}

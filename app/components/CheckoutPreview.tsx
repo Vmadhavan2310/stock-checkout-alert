@@ -1,13 +1,14 @@
 import { fallbackProductsCheckout } from "app/constants";
 import type { CheckoutPreviewProps } from "app/types";
+import { formatLowStockMessage } from "app/utils/low-stock-message";
 
 export default function CheckoutPreview({
   stockAlert,
   previewProducts,
 }: CheckoutPreviewProps) {
-  const lowStockMessage = stockAlert.lowStockMessage.replace(
-    /\{\{\s*qty\s*\}\}/gi,
-    stockAlert.showExactQuantity ? String(5) : "",
+  const lowStockMessage = formatLowStockMessage(
+    stockAlert.lowStockMessage,
+    stockAlert.showExactQuantity ? 5 : null,
   );
   const products = previewProducts.length
     ? previewProducts

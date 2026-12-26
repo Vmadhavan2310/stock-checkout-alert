@@ -81,7 +81,7 @@ export const getStockStatus = (
   lowStockThreshold: number,
 ): StockStatus => {
   if (available <= 0) return "ZERO_STOCK";
-  return available < lowStockThreshold ? "LOW_STOCK" : "IN_STOCK";
+  return available <= lowStockThreshold ? "LOW_STOCK" : "IN_STOCK";
 };
 
 /** Whether every region of `child` is in `parent`, and `parent` has more. */
