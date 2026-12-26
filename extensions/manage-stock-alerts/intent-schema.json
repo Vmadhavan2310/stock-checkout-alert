@@ -1,5 +1,4 @@
 {
-  "$schema": "https://extensions.shopifycdn.com/shopifycloud/schemas/v1/intent.json",
   "inputSchema": {
     "$ref": "https://extensions.shopifycdn.com/shopifycloud/schemas/v1/application/settings.json",
     "type": "object",

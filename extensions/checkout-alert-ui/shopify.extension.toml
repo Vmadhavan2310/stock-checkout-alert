@@ -6,7 +6,7 @@
 api_version = "2027-01"
 
 [[extensions]]
-name = "checkout alert UI"
+name = "Tarchon Stock Alerts"
 handle = "checkout-alert-ui"
 type = "ui_extension"
 uid = "43e96ed1-ec06-dae5-57eb-fd832b5536610d3eae3f"
