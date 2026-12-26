@@ -8,6 +8,7 @@ import {
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
+import ErrorFallback from "../components/ErrorFallback";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -34,8 +35,9 @@ export default function App() {
 export function ErrorBoundary() {
   const error = useRouteError();
 
-  // boundary.error() checks the error's class name, which is minified in
-  // production builds, so auth responses would show as a bare "200" page.
+  // Not using boundary.error(): it checks the error's class name, which is
+  // minified in production builds, so auth responses would show as a bare
+  // "200" page.
   if (isRouteErrorResponse(error)) {
     return (
       <div
@@ -44,7 +46,8 @@ export function ErrorBoundary() {
     );
   }
 
-  return boundary.error(error);
+  // The error itself is already logged by React Router
+  return <ErrorFallback />;
 }
 
 export const headers: HeadersFunction = (headersArgs) => {
