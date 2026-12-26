@@ -30,7 +30,13 @@ import type {
   StockAlertType,
   UpsellPreviewProduct,
 } from "app/types";
-import { fallbackImage, initialConfig } from "app/constants";
+import {
+  fallbackImage,
+  fallbackProductsCheckout,
+  fallbackProductsUpsell,
+  initialConfig,
+} from "app/constants";
+import { formatCurrency } from "app/utils/format-currency";
 import { getRecentActivities } from "app/utils/get-recent-activities.server";
 import {
   applySidekickSettings,
@@ -236,32 +242,48 @@ export default function Index() {
     }));
   };
 
+  // A new shop has no products yet, so the previews show samples
   const formattedCheckoutProducts = (
     products: ShopifyProduct[],
-  ): PreviewProduct[] =>
-    products.map((product, index) => ({
+  ): PreviewProduct[] => {
+    if (!products.length) {
+      return fallbackProductsCheckout.map((product) => ({
+        ...product,
+        price: formatCurrency(product.price, currencyCode),
+      }));
+    }
+    return products.map((product, index) => ({
       id: product.id,
       title: product.title,
       image: product.featuredMedia?.preview?.image?.url ?? fallbackImage,
-      price: `$${Number(product.priceRangeV2.minVariantPrice.amount).toFixed(
-        2,
-      )}`,
+      price: formatCurrency(
+        product.priceRangeV2.minVariantPrice.amount,
+        currencyCode,
+      ),
       status: index === 0 ? "low-stock" : "out-of-stock",
     }));
+  };
 
   const formattedUpsellProducts = (
     products: ShopifyProductUpsell[],
-  ): UpsellPreviewProduct[] =>
-    products.map((product) => {
+  ): UpsellPreviewProduct[] => {
+    if (!products.length) {
+      return fallbackProductsUpsell.map((product) => ({
+        ...product,
+        price: formatCurrency(product.price, currencyCode),
+      }));
+    }
+    return products.map((product) => {
       const variant = product.variants.nodes[0];
 
       return {
         productTitle: product.title,
         image: product.featuredMedia?.preview?.image?.url ?? "",
         variantTitle: variant?.title ?? "Default Title",
-        price: `$${Number(variant?.price ?? 0).toFixed(2)}`,
+        price: formatCurrency(variant?.price ?? 0, currencyCode),
       };
     });
+  };
 
   useEffect(() => {
     if (hasUnsavedChanges) {

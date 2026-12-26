@@ -26,7 +26,7 @@ declare module './src/index.js' {
 
   interface ShopifyTools {
     /**
-     * Get the frequently asked questions and answers about the Stock checkout alert app: what it does, low-stock and sold-out alerts, inventory checks, replacement suggestions, setup, settings, status badge, troubleshooting and support. Returns every FAQ; takes no input.
+     * Get the frequently asked questions and answers about the Tarchon Checkout Stock Alerts app: what it does, low-stock and sold-out alerts, inventory checks, replacement suggestions, setup, settings, status badge, troubleshooting and support. Returns every FAQ; takes no input.
      */
     register(
       name: 'searchFaqs',

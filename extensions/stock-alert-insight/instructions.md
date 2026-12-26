@@ -1,6 +1,6 @@
-# Stock checkout alert
+# Tarchon Checkout Stock Alerts
 
-Stock checkout alert is an app for Shopify Plus stores. It shows low-stock and sold-out alerts in checkout and can suggest replacement products.
+Tarchon Checkout Stock Alerts is an app for Shopify Plus stores. It shows low-stock and sold-out alerts in checkout and can suggest replacement products.
 
 ## Tool
 

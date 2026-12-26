@@ -1,4 +1,3 @@
-import { fallbackProductsCheckout } from "app/constants";
 import type { CheckoutPreviewProps } from "app/types";
 import { formatLowStockMessage } from "app/utils/low-stock-message";
 
@@ -10,9 +9,6 @@ export default function CheckoutPreview({
     stockAlert.lowStockMessage,
     stockAlert.showExactQuantity ? 5 : null,
   );
-  const products = previewProducts.length
-    ? previewProducts
-    : fallbackProductsCheckout;
   return (
     <div className="mx-auto w-full rounded-xl bg-[#e7e2d4] p-3 font-[raleway] text-[#111111] sm:p-6">
       <h2 className="w-max text-xs font-semibold">
@@ -23,7 +19,7 @@ export default function CheckoutPreview({
         Checkout preview
       </h2>
       <ul className="my-4 flex flex-col gap-4">
-        {products.map((product) => (
+        {previewProducts.map((product) => (
           <li key={product.id} className="bg-white">
             <s-box padding="base" borderRadius="base" borderStyle="solid">
               <s-grid gridTemplateColumns="auto minmax(0, 1fr) auto" gap="base">

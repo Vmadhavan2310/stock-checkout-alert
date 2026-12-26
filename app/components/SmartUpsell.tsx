@@ -9,6 +9,9 @@ import type {
 import { ProductListItem } from "./ProductListItem";
 import { LayoutPicker } from "app/routes/LayoutPicker";
 import { fallbackImage } from "app/constants";
+import { formatCurrency } from "app/utils/format-currency";
+import selectProductsIcon from "../assets/select-products-icon.png";
+import smartUpsellIcon from "../assets/smart-upsell-icon.png";
 
 const options = [
   {
@@ -51,17 +54,6 @@ export default function SmartUpsell({
       ),
     }));
   };
-
-  function formatCurrency(
-    amount: number,
-    currencyCode: string,
-    locale = "en-US",
-  ) {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: currencyCode,
-    }).format(amount);
-  }
 
   const handleManualProducts = async () => {
     try {
@@ -158,7 +150,7 @@ export default function SmartUpsell({
         heading
         title="Smart upsell"
         description="Suggest alternatives when an item sells out"
-        icon="https://ik.imagekit.io/hs4gfzmpd/icons/smart-upsell-icon.png?updatedAt=1797244940321"
+        icon={smartUpsellIcon}
         enabled={smartUpsell.enabled}
         handleToggle={handleToggle}
         toggleKey="enabled"
@@ -275,7 +267,7 @@ export default function SmartUpsell({
                 onClick={handleManualProducts}
               >
                 <img
-                  src="https://ik.imagekit.io/hs4gfzmpd/icons/select-products-icon.png?updatedAt=1797246304989"
+                  src={selectProductsIcon}
                   alt=""
                   aria-hidden="true"
                   className="h-4 w-4"

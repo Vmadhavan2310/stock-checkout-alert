@@ -46,7 +46,6 @@ type UpsellConfig = {
   manualDisplay: "soldOut" | "always";
   hideUnavailable: boolean;
   removeAfterAdd: boolean;
-  // Not wired to the admin UI yet; static "grid" until the setting exists
   layout: Layout;
   arrowPosition: "top" | "bottom";
 };
@@ -390,11 +389,17 @@ function Pager({
 }) {
   return (
     <s-stack direction="inline" gap="small-200" alignItems="center">
-      <s-clickable accessibilityLabel="Previous products" onClick={onPrev}>
+      <s-clickable
+        accessibilityLabel={shopify.i18n.translate("previousProducts")}
+        onClick={onPrev}
+      >
         <s-icon type="chevron-left" />
       </s-clickable>
       <s-text color="subdued">{label}</s-text>
-      <s-clickable accessibilityLabel="Next products" onClick={onNext}>
+      <s-clickable
+        accessibilityLabel={shopify.i18n.translate("nextProducts")}
+        onClick={onNext}
+      >
         <s-icon type="chevron-right" />
       </s-clickable>
     </s-stack>

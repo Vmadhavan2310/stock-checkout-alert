@@ -45,22 +45,23 @@ export const initialConfig: CheckoutConfigType = {
   },
 };
 
+// Sample products for the previews. Prices are shown in the shop's currency.
 export const fallbackProductsCheckout = [
   {
     id: "1",
     title: "Canvas tote bag",
     image: "https://cdn.shopify.com/static/sample-images/garnished.jpeg",
-    price: "$32.00",
+    price: "32.00",
     status: "low-stock",
   },
   {
     id: "2",
     title: "Teapots",
     image: "https://cdn.shopify.com/static/sample-images/teapot.jpg",
-    price: "$35.00",
+    price: "35.00",
     status: "out-of-stock",
   },
-];
+] as const;
 
 
 export const fallbackProductsUpsell = [
@@ -68,12 +69,12 @@ export const fallbackProductsUpsell = [
     productTitle: "Canvas tote bag",
     image: "https://cdn.shopify.com/static/sample-images/garnished.jpeg",
     variantTitle: "Default Title",
-    price: "$29.99",
+    price: "29.99",
   },
   {
     productTitle: "Sleeveless",
     image: "https://cdn.shopify.com/static/sample-images/bath.jpeg",
     variantTitle: "Default Title",
-    price: "$19.99",
+    price: "19.99",
   },
 ] as const;

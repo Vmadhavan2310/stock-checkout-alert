@@ -73,13 +73,15 @@ export function GridProductUpsell({
           loading={loading}
           disabled={!available}
           accessibilityLabel={
-            available ? `Add ${product.title}` : `${product.title} is sold out`
+            shopify.i18n.translate(available ? "addProduct" : "productSoldOut", {
+              product: product.title,
+            })
           }
           onClick={() =>
             variant && onAdd(variant.id, product.title, product.id)
           }
         >
-          {available ? "Add" : "Sold out"}
+          {shopify.i18n.translate(available ? "add" : "soldOut")}
         </s-button>
       </s-stack>
     </s-box>

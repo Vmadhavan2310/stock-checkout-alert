@@ -72,18 +72,22 @@ export function RowProductUpsell({
           <s-grid-item>
             <s-button
               variant="primary"
-              accessibilityLabel={`Add ${productTitle}`}
+              accessibilityLabel={shopify.i18n.translate("addProduct", {
+                product: productTitle,
+              })}
               loading={loading}
               onClick={() =>
                 variantId && onAdd(variantId, productTitle, productId)
               }
             >
-              Add
+              {shopify.i18n.translate("add")}
             </s-button>
           </s-grid-item>
         ) : (
           <s-grid-item>
-            <s-button disabled={true}>Sold</s-button>
+            <s-button disabled={true}>
+              {shopify.i18n.translate("soldOut")}
+            </s-button>
           </s-grid-item>
         )}
       </s-grid>

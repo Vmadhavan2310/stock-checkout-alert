@@ -1,4 +1,4 @@
-import { fallbackImage, fallbackProductsUpsell } from "app/constants";
+import { fallbackImage } from "app/constants";
 import type { UpsellPreviewProps } from "app/types";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -9,14 +9,11 @@ export default function UpsellPreview({
   const title = smartUpsell.title;
   const manualProducts = smartUpsell.manualProducts;
   const maxProducts = smartUpsell.maxProducts;
-  const availableProducts = previewProducts.length
-    ? previewProducts
-    : fallbackProductsUpsell;
 
   const displayProducts = (
     smartUpsell.source === "manual" && manualProducts.length
       ? manualProducts
-      : availableProducts
+      : previewProducts
   ).slice(0, maxProducts);
   const isSingleProduct = displayProducts.length === 1;
   const visibleCount = smartUpsell.layout === "grid" ? 4 : 2;

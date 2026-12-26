@@ -1,4 +1,4 @@
-# Manual testing: Stock checkout alert
+# Manual testing: Tarchon Checkout Stock Alerts
 
 Covers stock alerts, upsells, the admin page and activity tracking.
 

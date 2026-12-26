@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 const RETRY_KEY = "app-error-last-retry";
 const RETRY_DELAY_MS = 3_000;
 const RETRY_COOLDOWN_MS = 60_000;
-const SUPPORT_EMAIL = ""; // add your support email to show the contact link
+const SUPPORT_EMAIL = "support@tarchon.app";
 
 /** Time of the last automatic retry, or null if storage is blocked. */
 const readLastRetry = (): number | null => {
@@ -95,7 +95,7 @@ export default function ErrorFallback() {
       ? "This is usually temporary. Retrying automatically…"
       : hasRetried
         ? "The problem hasn’t cleared yet. Wait a minute, then try again."
-        : "Something went wrong while connecting to Tarchon. Your configuration is safe. Please try again in a moment.Try again";
+        : "Something went wrong while connecting to Tarchon. Your configuration is safe. Please try again in a moment.";
 
   return (
     <main className="ef-page">

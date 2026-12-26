@@ -1,6 +1,6 @@
 # Manage stock alerts
 
-This extension opens the Stock checkout alert settings page, where merchants view and edit low-stock alerts, sold-out alerts and smart upsell.
+This extension opens the Tarchon Checkout Stock Alerts settings page, where merchants view and edit low-stock alerts, sold-out alerts and smart upsell.
 
 ## When to open the settings page
 

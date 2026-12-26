@@ -31,13 +31,14 @@ export const soldOutKey = (variantId: string) => `soldOut:${variantId}`;
 export const UPSELL_ANCHOR_KEY = "upsellAnchor";
 export const CONFIG_METAFIELD_KEY = "checkout_config";
 
+// Same values as defaultConfig in app/constants.ts
 export const DEFAULT_CONFIG: CheckoutConfig = {
   stockAlert: {
     enabled: true,
-    lowStockThreshold: 9,
+    lowStockThreshold: 5,
     showExactQuantity: true,
     allowRemove: true,
-    lowStockMessage: "Only {{ Qty }} left in stock. Hurry!!",
+    lowStockMessage: "Only {{ Qty }} left in stock",
   },
 };
 

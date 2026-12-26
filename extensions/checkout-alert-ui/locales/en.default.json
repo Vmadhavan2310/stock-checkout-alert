@@ -1,6 +1,13 @@
 {
-  "welcome": "Welcome to the {{target}} extension!",
-  "iWouldLikeAFreeGiftWithMyOrder": "I would like to receive a free gift with my order",
-  "addAFreeGiftToMyOrder": "Add a free gift to my order",
-  "metafieldChangesAreNotSupported": "Cart metafield changes are not supported in this checkout"
+  "outOfStock": "Out of stock",
+  "lowStock": "Low stock",
+  "remove": "Remove",
+  "removeProduct": "Remove {{product}} from cart",
+  "removeFailed": "Could not remove. Please try again.",
+  "add": "Add",
+  "addProduct": "Add {{product}}",
+  "soldOut": "Sold out",
+  "productSoldOut": "{{product}} is sold out",
+  "previousProducts": "Previous products",
+  "nextProducts": "Next products"
 }

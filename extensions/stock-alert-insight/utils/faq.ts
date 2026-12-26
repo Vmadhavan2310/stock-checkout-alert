@@ -1,7 +1,7 @@
 const faqs = [
   // About the app
   {
-    question: "What does Stock checkout alert do?",
+    question: "What does Tarchon Checkout Stock Alerts do?",
     answer:
       "It warns buyers in checkout when an item is low in stock or sold out, and can suggest replacement products for sold-out items.",
   },

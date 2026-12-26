@@ -1,6 +1,13 @@
 {
-  "welcome": "Bienvenue dans l'extension {{target}}!",
-  "iWouldLikeAFreeGiftWithMyOrder": "Je souhaite recevoir un cadeau gratuit avec ma commande",
-  "addAFreeGiftToMyOrder": "Ajouter un cadeau gratuit à ma commande",
-  "metafieldChangesAreNotSupported": "Les modifications de métachamps de panier ne sont pas prises en charge dans cette commande"
+  "outOfStock": "Rupture de stock",
+  "lowStock": "Stock faible",
+  "remove": "Retirer",
+  "removeProduct": "Retirer {{product}} du panier",
+  "removeFailed": "Impossible de retirer l’article. Veuillez réessayer.",
+  "add": "Ajouter",
+  "addProduct": "Ajouter {{product}}",
+  "soldOut": "Épuisé",
+  "productSoldOut": "{{product}} est épuisé",
+  "previousProducts": "Produits précédents",
+  "nextProducts": "Produits suivants"
 }

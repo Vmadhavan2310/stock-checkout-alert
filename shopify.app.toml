@@ -42,4 +42,4 @@ name = "Checkout configuration"
 type = "json"
 
 [sidekick]
-extensions_summary = "Answer questions about Stock checkout alert: setup, low-stock and sold-out alerts, stock detection, replacement suggestions, settings and troubleshooting."
+extensions_summary = "Answer questions about Tarchon Checkout Stock Alerts: setup, low-stock and sold-out alerts, replacement suggestions, settings and troubleshooting."

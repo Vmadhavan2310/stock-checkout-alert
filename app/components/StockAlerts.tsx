@@ -5,6 +5,7 @@ import type {
 } from "app/types";
 import type { CallbackEvent } from "@shopify/polaris-types";
 import { InventoryLocation } from "./InventoryLocations";
+import stockAlertIcon from "../assets/stock-alert-bell.png";
 
 export default function StockAlerts({
   stockAlert,
@@ -22,7 +23,7 @@ export default function StockAlerts({
         heading
         title="Stock alerts"
         description="Warn buyers when items run low or out"
-        icon="https://ik.imagekit.io/hs4gfzmpd/icons/stock-alert-bell.png"
+        icon={stockAlertIcon}
         enabled={stockAlert.enabled}
         toggleKey="enabled"
         handleToggle={handleToggle}

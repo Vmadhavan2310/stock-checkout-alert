@@ -64,7 +64,9 @@ declare module './src/utils/reportActivity.ts' {
 
 //@ts-ignore
 declare module './src/utils/text.ts' {
-  const shopify: import('@shopify/ui-extensions/purchase.checkout.block.render').Api;
+  const shopify:
+    | import('@shopify/ui-extensions/purchase.checkout.block.render').Api
+    | import('@shopify/ui-extensions/purchase.checkout.cart-line-item.render-after').Api;
   const globalThis: { shopify: typeof shopify };
 }
 

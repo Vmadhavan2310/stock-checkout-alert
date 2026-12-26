@@ -96,19 +96,23 @@ function Index() {
         alignItems="center"
         paddingBlockStart="small-500"
       >
-        <s-badge tone="critical">Out of stock</s-badge>
+        <s-badge tone="critical">{shopify.i18n.translate("outOfStock")}</s-badge>
         {stockConfig.allowRemove && (
           <s-button
             variant="secondary"
             loading={removal === "pending"}
-            accessibilityLabel={`Remove ${productTitle} from cart`}
+            accessibilityLabel={shopify.i18n.translate("removeProduct", {
+              product: productTitle,
+            })}
             onClick={handleRemove}
           >
-            Remove
+            {shopify.i18n.translate("remove")}
           </s-button>
         )}
         {removal === "failed" && (
-          <s-text tone="critical">Could not remove. Please try again.</s-text>
+          <s-text tone="critical">
+            {shopify.i18n.translate("removeFailed")}
+          </s-text>
         )}
       </s-stack>
     );
@@ -119,6 +123,7 @@ function Index() {
   const lowStockMessage = formatLowStockMessage(
     stockConfig.lowStockMessage,
     stockConfig.showExactQuantity ? inventoryAlert.inventoryQty : null,
+    shopify.i18n.translate("lowStock"),
   );
 
   return (

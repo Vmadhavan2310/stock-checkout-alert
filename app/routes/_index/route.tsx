@@ -18,7 +18,7 @@ export default function App() {
   return (
     <main className={styles.index}>
       <section className={styles.content}>
-        <h1 className={styles.heading}>Stock Checkout Alert</h1>
+        <h1 className={styles.heading}>Tarchon Checkout Stock Alerts</h1>
         <p className={styles.text}>
           Help shoppers make informed purchase decisions at checkout and
           surface relevant alternatives when inventory is low or unavailable.

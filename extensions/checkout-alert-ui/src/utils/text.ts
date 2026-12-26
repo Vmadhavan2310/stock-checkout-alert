@@ -1,15 +1,17 @@
-const GENERIC_LOW_STOCK = "Low stock";
-
 /**
  * The merchant's message with the stock filled in. Pass null to hide the
  * quantity. If a placeholder is left over (hidden quantity or a typo), buyers
- * see a generic message instead of a broken sentence.
+ * see `fallback` instead of a broken sentence.
  * Keep in step with app/utils/low-stock-message.ts, used by the preview.
  */
-export function formatLowStockMessage(message: string, qty: number | null) {
+export function formatLowStockMessage(
+  message: string,
+  qty: number | null,
+  fallback: string,
+) {
   const text =
     qty === null ? message : message.replace(/\{\{\s*qty\s*\}\}/gi, String(qty));
-  return /\{\{.*?\}\}/.test(text) ? GENERIC_LOW_STOCK : text;
+  return /\{\{.*?\}\}/.test(text) ? fallback : text;
 }
 
 /**
