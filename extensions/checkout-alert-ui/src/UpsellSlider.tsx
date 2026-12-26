@@ -22,6 +22,8 @@ import { soldOutKey, UPSELL_ANCHOR_KEY } from "./constants";
 import { ActivityPayload, reportActivity } from "./utils/reportActivity";
 
 const POLL_INTERVAL_MS = 2000;
+// How long to wait before asking Shopify again after nothing was found
+const EMPTY_RETRY_MS = 10000;
 
 type Layout = "column" | "row" | "grid";
 
@@ -234,6 +236,7 @@ function UpsellSlider() {
     let timer: ReturnType<typeof setTimeout>;
     // What the current suggestions were loaded for
     let loadedFor: string | null = null;
+    let lastRequest = { key: "", at: 0 };
 
     async function load() {
       try {
@@ -263,17 +266,29 @@ function UpsellSlider() {
 
         if (!trigger) {
           loadedFor = null;
+          lastRequest = { key: "", at: 0 };
           setOutOfStockProducts(null);
           setProducts((prev) => (prev.length ? [] : prev));
           return;
         }
-        if (trigger === loadedFor) return;
+        // Prices depend on the country, so a new one reloads them
+        const country = shopify.localization.country.value?.isoCode;
+        const key = `${trigger}|${country ?? ""}`;
+        if (key === loadedFor) return;
+        if (
+          key === lastRequest.key &&
+          Date.now() - lastRequest.at < EMPTY_RETRY_MS
+        ) {
+          return;
+        }
+        lastRequest = { key, at: Date.now() };
 
         const { recommended, replacedProduct, recommendationType } =
           await fetchProductRecommendations(
             query,
             soldOutItem,
             configRef.current,
+            country,
           );
         if (stopped || addingRef.current) return;
 
@@ -291,7 +306,7 @@ function UpsellSlider() {
             ? recommended.filter((p) => !inCart.has(getVariantId(p)))
             : recommended,
         );
-        if (recommended.length) loadedFor = trigger;
+        if (recommended.length) loadedFor = key;
       } catch (error) {
         console.error("Upsell recommendations failed:", error);
       } finally {
