@@ -33,6 +33,13 @@ model Session {
   refreshTokenExpires DateTime?
 }
 
+// A row means the shop finished onboarding. Deleted on uninstall, so a
+// reinstalled shop goes through onboarding again.
+model OnboardingStatus {
+  shop        String   @id
+  completedAt DateTime @default(now())
+}
+
 enum StockAlertStatus {
   LOW_STOCK
   ZERO_STOCK

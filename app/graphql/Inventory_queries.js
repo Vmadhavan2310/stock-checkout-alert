@@ -33,6 +33,11 @@ export const LOCATIONFETCH = `
             id
             name
             currencyCode
+            plan {
+                publicDisplayName
+                partnerDevelopment
+                shopifyPlus
+            }
             metafield(namespace: "$app", key: "checkout_config") {
                 namespace
                 key

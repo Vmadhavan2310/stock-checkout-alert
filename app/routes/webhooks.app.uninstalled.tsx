@@ -10,5 +10,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     await db.session.deleteMany({ where: { shop } });
   }
 
+  // Show onboarding again if the shop reinstalls
+  await db.onboardingStatus.deleteMany({ where: { shop } });
+
   return new Response();
 };

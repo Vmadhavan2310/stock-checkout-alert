@@ -76,17 +76,17 @@ const faqs = [
   {
     question: "How do I add it to my checkout?",
     answer:
-      "Add two app blocks. In Shopify admin, go to Settings > Checkout and open the checkout editor. Add the first block under the cart line items; this one activates the app. Add the second block below the order summary totals. Then save.",
+      "In Shopify admin, go to Settings > Checkout and open the checkout editor. Add the app block under the cart line items; this one is required and activates the app. To suggest replacement products too, add the second block below the order summary totals. Then save, and turn on stock alerts in the app.",
   },
   {
     question: "Do I need both blocks?",
     answer:
-      "Yes. Add both. The block under the cart line items is the one that activates the app.",
+      "No. Only the block under the cart line items is required; it activates the app and shows stock alerts. Add the second block if you also want to suggest replacement products.",
   },
   {
     question: "What do the two app blocks do?",
     answer:
-      "The block under the cart line items activates the app and shows low-stock and sold-out alerts. The block below the order summary shows replacement products. Add both.",
+      "The block under the cart line items activates the app and shows low-stock and sold-out alerts. The block below the order summary is optional and shows replacement products.",
   },
   {
     question: "What does the second block do?",

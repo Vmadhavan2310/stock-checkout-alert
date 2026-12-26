@@ -1,4 +1,5 @@
 import { authenticate } from "app/shopify.server";
+import db from "../db.server";
 import {
   ActionFunctionArgs,
   LoaderFunctionArgs,
@@ -7,6 +8,7 @@ import {
 } from "react-router";
 import "../app.css";
 import Banner from "../components/Banner";
+import Onboarding from "../components/Onboarding";
 import StockAlerts from "../components/StockAlerts";
 import SmartUpsell from "../components/SmartUpsell";
 import RecentActivity from "../components/RecentActivity";
@@ -35,9 +37,10 @@ import {
   toSidekickSettings,
 } from "app/utils/sidekick-settings";
 import { getSaveBlocker } from "app/utils/validate-settings";
+import { useExtensionPlacement } from "../hooks/useExtensionPlacement";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const resp = await admin.graphql(LOCATIONFETCH);
   const result = await resp.json();
   const locations = result?.data?.locations?.nodes ?? [];
@@ -47,9 +50,22 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const shopName = result?.data?.shop?.name ?? null;
   const savedSettings = result?.data?.shop?.metafield?.jsonValue ?? null;
   const initialState = savedSettings ?? initialConfig;
+  // Blocks in checkout need Shopify Plus; development stores can use them too
+  const plan = result?.data?.shop?.plan;
+  const isCompatible = Boolean(
+    plan?.shopifyPlus ||
+      plan?.partnerDevelopment ||
+      plan?.publicDisplayName === "Development",
+  );
+  const storeHandle = session.shop.replace(".myshopify.com", "");
+  const checkoutSettingsUrl = `https://admin.shopify.com/store/${storeHandle}/settings/checkout`;
   const products = result?.data?.products.nodes ?? [];
   const checkoutPreviewProducts = products.slice(0, 2);
   const upsellPreviewProducts = products.slice(2, 5);
+
+  const onboarding = await db.onboardingStatus.findUnique({
+    where: { shop: session.shop },
+  });
 
   //pull recent activities
   const initialActivities = await getRecentActivities(shopId, 8, 1);
@@ -61,6 +77,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     shopName,
     initialState,
     isConfigured: savedSettings !== null,
+    isCompatible,
+    checkoutSettingsUrl,
+    onboardingCompleted: onboarding !== null,
     checkoutPreviewProducts,
     upsellPreviewProducts,
     products: result,
@@ -70,8 +89,18 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const formData = await request.formData();
+
+  if (formData.has("completeOnboarding")) {
+    await db.onboardingStatus.upsert({
+      where: { shop: session.shop },
+      create: { shop: session.shop },
+      update: {},
+    });
+    return { success: true };
+  }
+
   const pagination = formData?.get("pagination") ?? null;
 
   const payload = formData?.get("payload");
@@ -134,6 +163,9 @@ export default function Index() {
     currencyCode,
     initialState,
     isConfigured,
+    isCompatible,
+    checkoutSettingsUrl,
+    onboardingCompleted,
     upsellPreviewProducts,
     checkoutPreviewProducts,
     initialActivities,
@@ -157,6 +189,26 @@ export default function Index() {
   const saveFetcher = useFetcher<{ success: boolean }>();
   const submittedConfig = useRef<CheckoutConfigType | null>(null);
   const saving = saveFetcher.state !== "idle";
+
+  const { placement, checking, failed, recheck } = useExtensionPlacement();
+  const alertsOn = isConfigured && savedConfig.stockAlert.enabled;
+
+  // Onboarding is its own screen until the required steps are done once
+  const setupDone = isCompatible && alertsOn && placement?.stockAlert === true;
+  const inOnboarding = !onboardingCompleted && !setupDone;
+  // Only the checkout check is left, so wait for it instead of flashing a screen
+  const awaitingCheck =
+    inOnboarding && isCompatible && alertsOn && !placement && !failed;
+  // During onboarding, the settings open from the "Turn on stock alerts" step
+  const [showSettings, setShowSettings] = useState(false);
+
+  const onboardingFetcher = useFetcher();
+  const completionSent = useRef(false);
+  useEffect(() => {
+    if (onboardingCompleted || !setupDone || completionSent.current) return;
+    completionSent.current = true;
+    onboardingFetcher.submit({ completeOnboarding: "true" }, { method: "POST" });
+  }, [onboardingCompleted, setupDone, onboardingFetcher]);
 
   const [page, setPage] = useState<number>(initialActivities.currentPage);
   const [activityData, setActivityData] = useState(
@@ -230,6 +282,8 @@ export default function Index() {
     if (saveFetcher.data?.success) {
       setSavedConfig(submitted);
       setSetupPending(false);
+      // During onboarding, go back to the remaining steps
+      if (submitted.stockAlert.enabled) setShowSettings(false);
       shopifyBridge.toast.show("✅ Changes saved");
     } else {
       shopifyBridge.toast.show("Could not save changes", { isError: true });
@@ -318,6 +372,8 @@ export default function Index() {
         // Update the ref now so a second call right after builds on this one
         formState.current.checkoutConfig = config;
         setCheckoutConfig(config);
+        // Show the form so the merchant can review what Sidekick filled in
+        setShowSettings(true);
         if (!formState.current.isConfigured) setSetupPending(true);
 
         const blocker = getSaveBlocker(config);
@@ -338,53 +394,89 @@ export default function Index() {
     };
   }, [shopifyBridge]);
 
+  // The save bar stays mounted in every view so unsaved changes are never lost
   return (
     <s-page inlineSize="large">
-      <Banner
-        stockAlertActive={checkoutConfig.stockAlert.enabled}
-        needsSetup={!isConfigured}
-      />
-      <section className="relative -mt-12 grid grid-cols-1 items-start gap-6 px-3 pb-6 sm:px-6 lg:grid-cols-2">
-        <div className="min-w-0">
-          <s-stack gap="large">
-            <StockAlerts
-              stockAlert={checkoutConfig.stockAlert}
-              updateStockAlert={updateStockAlert}
-              locations={locations}
-              locationTotal={locationTotal}
-            />
-            <SmartUpsell
-              smartUpsell={checkoutConfig.upsell}
-              updateSmartUpsell={updateUpsell}
-              currencyCode={currencyCode}
-            />
-            <RecentActivity
-              activities={activityData}
-              handleNext={handleNext}
-              handlePrev={handlePrev}
-              initialActivities={initialActivities.activities}
-              renderTime={renderTime}
-              nextDisabled={isLoading || page >= totalPages}
-              prevDisabled={isLoading || page <= 1}
-              isLoading={isLoading}
-            />
-          </s-stack>
+      {awaitingCheck ? (
+        <div className="flex justify-center py-24">
+          <s-spinner accessibilityLabel="Loading" size="large" />
         </div>
-        <div className="min-w-0 self-start sticky top-4">
-          <s-section>
-            <CheckoutPreview
-              stockAlert={checkoutConfig.stockAlert}
-              previewProducts={formattedCheckoutProducts(
-                checkoutPreviewProducts,
-              )}
-            />
-            <UpsellPreview
-              smartUpsell={checkoutConfig.upsell}
-              previewProducts={formattedUpsellProducts(upsellPreviewProducts)}
-            />
-          </s-section>
-        </div>
-      </section>
+      ) : inOnboarding && !showSettings ? (
+        <Onboarding
+          isCompatible={isCompatible}
+          placement={placement}
+          checking={checking}
+          checkFailed={failed}
+          onRecheck={recheck}
+          alertsOn={alertsOn}
+          needsSetup={!isConfigured}
+          checkoutSettingsUrl={checkoutSettingsUrl}
+          onReviewSettings={() => {
+            setShowSettings(true);
+            window.scrollTo(0, 0);
+          }}
+        />
+      ) : (
+        <>
+          {inOnboarding && (
+            <div className="px-3 py-2 sm:px-6">
+              <s-button
+                variant="tertiary"
+                icon="arrow-left"
+                onClick={() => setShowSettings(false)}
+              >
+                Back to setup
+              </s-button>
+            </div>
+          )}
+          <Banner
+            stockAlertActive={checkoutConfig.stockAlert.enabled}
+            isPlaced={placement?.stockAlert}
+            needsSetup={!isConfigured}
+          />
+          <section className="relative -mt-12 grid grid-cols-1 items-start gap-6 px-3 pb-6 sm:px-6 lg:grid-cols-2">
+            <div className="min-w-0">
+              <s-stack gap="large">
+                <StockAlerts
+                  stockAlert={checkoutConfig.stockAlert}
+                  updateStockAlert={updateStockAlert}
+                  locations={locations}
+                  locationTotal={locationTotal}
+                />
+                <SmartUpsell
+                  smartUpsell={checkoutConfig.upsell}
+                  updateSmartUpsell={updateUpsell}
+                  currencyCode={currencyCode}
+                />
+                <RecentActivity
+                  activities={activityData}
+                  handleNext={handleNext}
+                  handlePrev={handlePrev}
+                  initialActivities={initialActivities.activities}
+                  renderTime={renderTime}
+                  nextDisabled={isLoading || page >= totalPages}
+                  prevDisabled={isLoading || page <= 1}
+                  isLoading={isLoading}
+                />
+              </s-stack>
+            </div>
+            <div className="min-w-0 self-start sticky top-4">
+              <s-section>
+                <CheckoutPreview
+                  stockAlert={checkoutConfig.stockAlert}
+                  previewProducts={formattedCheckoutProducts(
+                    checkoutPreviewProducts,
+                  )}
+                />
+                <UpsellPreview
+                  smartUpsell={checkoutConfig.upsell}
+                  previewProducts={formattedUpsellProducts(upsellPreviewProducts)}
+                />
+              </s-section>
+            </div>
+          </section>
+        </>
+      )}
       <ui-save-bar id="save-config">
         <button
           onClick={handleSave}
