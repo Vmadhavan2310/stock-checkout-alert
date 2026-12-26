@@ -111,7 +111,8 @@ function getRawConfig(): string | undefined {
 }
 
 function parseConfig(raw?: string): UpsellConfig {
-  if (!raw) return initialState;
+  // Nothing saved yet: stay off, as the settings page shows
+  if (!raw) return { ...initialState, enabled: false };
   try {
     return { ...initialState, ...JSON.parse(raw).upsell };
   } catch (error) {

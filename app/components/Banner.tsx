@@ -1,5 +1,5 @@
 import { useAppBridge } from "@shopify/app-bridge-react";
-import { Sparkles, WandSparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const EXTENSION_HANDLE = "checkout-alert-ui";
@@ -25,29 +25,27 @@ const BADGES = {
 
 type BannerProps = {
   stockAlertActive: boolean;
+  // True until the shop saves its settings for the first time
+  needsSetup: boolean;
 };
 
-export default function Banner({ stockAlertActive }: BannerProps) {
+export default function Banner({ stockAlertActive, needsSetup }: BannerProps) {
   // undefined = still checking (or the check failed), so no badge is shown
   const [isPlaced, setIsPlaced] = useState<boolean | undefined>(undefined);
 
   const shopify = useAppBridge();
 
-  async function launchSidekick() {
-    try {
-      await shopify.sidekick.open();
-    } catch (err) {
-      console.error("Unable to launch Sidekick:", err);
-    }
-  }
-
   async function setUpHelp() {
     try {
       await shopify.sidekick.launch({
-        message: "Help me configure stock alerts and Smart upsell in this app.",
+        message:
+          "Help me set up stock alerts and smart upsell in this app. Ask me what I'd like, then fill in the settings on this page so I can review and save them.",
       });
     } catch (error) {
       console.error("Unable to start setup:", error);
+      shopify.toast.show("Could not open Sidekick. Please try again.", {
+        isError: true,
+      });
     }
   }
 
@@ -134,24 +132,18 @@ export default function Banner({ stockAlertActive }: BannerProps) {
 
       {/* Ask Sidekick Button */}
       <div className="flex gap-2">
-        <button
-          onClick={launchSidekick}
-          type="button"
-          aria-label="Open Sidekick"
-          className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-gray-200 transition-all duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-        >
-          <Sparkles aria-hidden="true" className="h-6 w-6" />
-        </button>
 
-        <button
-          onClick={setUpHelp}
-          type="button"
-          className="cursor-pointer inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-100 px-4 text-sm font-semibold text-emerald-950 shadow-sm transition-all duration-200 hover:border-emerald-300 hover:bg-emerald-200 hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-        >
-          <WandSparkles aria-hidden="true" className="h-4 w-4" />
+        {needsSetup && (
+          <button
+            onClick={setUpHelp}
+            type="button"
+            className="cursor-pointer inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-100 px-4 text-sm font-semibold text-emerald-950 shadow-sm transition-all duration-200 hover:border-emerald-300 hover:bg-emerald-200 hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+          >
+            <Sparkles aria-hidden="true" className="h-4 w-4" />
 
-          <span>Set up my app</span>
-        </button>
+            <span>Set up my app</span>
+          </button>
+        )}
       </div>
     </section>
   );

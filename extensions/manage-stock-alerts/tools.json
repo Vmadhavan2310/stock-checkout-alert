@@ -1,0 +1,251 @@
+[
+  {
+    "$schema": "https://extensions.shopifycdn.com/shopifycloud/schemas/v1/tool.json",
+    "name": "get_stock_alert_settings",
+    "description": "Read the settings shown on the page: low-stock threshold and message, sold-out options, and smart upsell settings, including the section title shown above the recommended products in checkout. Call this for any question about a current setting value. has_unsaved_changes tells you if the merchant still has to save. Read-only; takes no input.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "stock_alert": {
+          "type": "object",
+          "description": "Stock alert settings",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether stock alerts are on"
+            },
+            "lowStockThreshold": {
+              "type": "integer",
+              "description": "Stock level at or below which the low-stock message shows",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "showExactQuantity": {
+              "type": "boolean",
+              "description": "Whether buyers see the exact quantity left"
+            },
+            "allowRemove": {
+              "type": "boolean",
+              "description": "Whether buyers get a one-tap Remove button on sold-out items"
+            },
+            "lowStockMessage": {
+              "type": "string",
+              "description": "Low-stock message shown to buyers. Write {{ Qty }} where the remaining stock should appear",
+              "maxLength": 50
+            }
+          }
+        },
+        "smart_upsell": {
+          "type": "object",
+          "description": "Smart upsell settings",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether smart upsell is on"
+            },
+            "section_title": {
+              "type": "string",
+              "description": "Section title shown above the recommended products in checkout"
+            },
+            "maxProducts": {
+              "type": "integer",
+              "description": "Maximum number of recommended products",
+              "enum": [
+                2,
+                4,
+                6,
+                8
+              ]
+            },
+            "source": {
+              "type": "string",
+              "description": "Where recommendations come from. manual uses products the merchant picks on the page",
+              "enum": [
+                "related",
+                "complementary",
+                "manual"
+              ]
+            },
+            "manualDisplay": {
+              "type": "string",
+              "description": "When manual products show: only when a cart item is sold out, or always. Applies only when source is manual",
+              "enum": [
+                "soldOut",
+                "always"
+              ]
+            },
+            "hideUnavailable": {
+              "type": "boolean",
+              "description": "Whether products that are also sold out are hidden from recommendations"
+            },
+            "removeAfterAdd": {
+              "type": "boolean",
+              "description": "Whether a product leaves the recommendations once the buyer adds it"
+            },
+            "layout": {
+              "type": "string",
+              "description": "Recommendation layout",
+              "enum": [
+                "grid",
+                "column",
+                "row"
+              ]
+            },
+            "arrowPosition": {
+              "type": "string",
+              "description": "Position of the slider arrows",
+              "enum": [
+                "top",
+                "bottom"
+              ]
+            },
+            "manual_products": {
+              "type": "array",
+              "description": "Titles of manually chosen products",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "has_unsaved_changes": {
+          "type": "boolean",
+          "description": "Whether the form has changes the merchant hasn't saved yet"
+        }
+      },
+      "required": [
+        "stock_alert",
+        "smart_upsell",
+        "has_unsaved_changes"
+      ]
+    }
+  },
+  {
+    "$schema": "https://extensions.shopifycdn.com/shopifycloud/schemas/v1/tool.json",
+    "name": "update_stock_alert_settings",
+    "description": "Fill in one or more stock alert or smart upsell settings on the page. Send only the fields to change; all others stay as they are. Fields mean the same as in get_stock_alert_settings. Use it for a single change or the whole first-time setup. It doesn't save: the merchant reviews the form and clicks Save.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "stock_alert": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "lowStockThreshold": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "showExactQuantity": {
+              "type": "boolean"
+            },
+            "allowRemove": {
+              "type": "boolean"
+            },
+            "lowStockMessage": {
+              "type": "string",
+              "minLength": 5,
+              "maxLength": 50,
+              "description": "{{ Qty }} = stock left"
+            }
+          },
+          "additionalProperties": false
+        },
+        "smart_upsell": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "section_title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxProducts": {
+              "type": "integer",
+              "enum": [
+                2,
+                4,
+                6,
+                8
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "related",
+                "complementary",
+                "manual"
+              ]
+            },
+            "manualDisplay": {
+              "type": "string",
+              "enum": [
+                "soldOut",
+                "always"
+              ]
+            },
+            "hideUnavailable": {
+              "type": "boolean"
+            },
+            "removeAfterAdd": {
+              "type": "boolean"
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "grid",
+                "column",
+                "row"
+              ]
+            },
+            "arrowPosition": {
+              "type": "string",
+              "enum": [
+                "top",
+                "bottom"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "description": "Whether the form was updated"
+        },
+        "settings": {
+          "type": "object",
+          "description": "All settings now in the form"
+        },
+        "errors": {
+          "type": "array",
+          "description": "Why nothing was changed",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": "string",
+          "description": "What the merchant has to do next"
+        }
+      },
+      "required": [
+        "ok",
+        "note"
+      ]
+    }
+  }
+]

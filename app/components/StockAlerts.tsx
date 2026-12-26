@@ -62,7 +62,7 @@ export default function StockAlerts({
           <s-text-field
             label="Low stock message"
             labelAccessibilityVisibility="exclusive"
-            placeholder="Only {{quantity}} left in stock"
+            placeholder="Only {{ Qty }} left in stock"
             minLength={5}
             maxLength={50}
             value={stockAlert.lowStockMessage}

@@ -169,6 +169,7 @@ export default function SmartUpsell({
           <s-text-field
             label="Section title"
             labelAccessibilityVisibility="exclusive"
+            placeholder="You might also like"
             value={smartUpsell.title}
             onInput={(e) => {
               const currentVal = e?.currentTarget?.value ?? smartUpsell.title;

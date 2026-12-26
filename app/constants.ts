@@ -24,8 +24,26 @@ export const defaultConfig: CheckoutConfigType = {
     layout: "row",
     arrowPosition: "top"
   },
-};  
+};
 
+// What the settings page shows until the shop saves for the first time:
+// everything off and no text. The checkout extension is also off until then.
+export const initialConfig: CheckoutConfigType = {
+  stockAlert: {
+    ...defaultConfig.stockAlert,
+    enabled: false,
+    showExactQuantity: false,
+    allowRemove: false,
+    lowStockMessage: "",
+  },
+  upsell: {
+    ...defaultConfig.upsell,
+    enabled: false,
+    title: "",
+    hideUnavailable: false,
+    removeAfterAdd: false,
+  },
+};
 
 export const fallbackProductsCheckout = [
   {

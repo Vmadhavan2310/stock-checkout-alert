@@ -2,7 +2,13 @@ import { DEFAULT_CONFIG } from "../constants";
 import { CheckoutConfig } from "../types";
 
 export function parseConfig(raw: string | undefined): CheckoutConfig {
-  if (!raw) return DEFAULT_CONFIG;
+  // Nothing saved yet: stay off, as the settings page shows
+  if (!raw) {
+    return {
+      ...DEFAULT_CONFIG,
+      stockAlert: { ...DEFAULT_CONFIG.stockAlert, enabled: false },
+    };
+  }
 
   try {
     const saved = JSON.parse(raw);

@@ -28,21 +28,25 @@ import type {
   StockAlertType,
   UpsellPreviewProduct,
 } from "app/types";
-import { defaultConfig, fallbackImage } from "app/constants";
+import { fallbackImage, initialConfig } from "app/constants";
 import { getRecentActivities } from "app/utils/get-recent-activities.server";
+import {
+  applySidekickSettings,
+  toSidekickSettings,
+} from "app/utils/sidekick-settings";
+import { getSaveBlocker } from "app/utils/validate-settings";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const resp = await admin.graphql(LOCATIONFETCH);
   const result = await resp.json();
-  const locations =
-    result?.data?.locations?.nodes ?? [];
-  const locationTotal = result?.data?.locationsCount?.count ?? locations.length;  
+  const locations = result?.data?.locations?.nodes ?? [];
+  const locationTotal = result?.data?.locationsCount?.count ?? locations.length;
   const currencyCode = result?.data?.shop?.currencyCode ?? "USD";
   const shopId = result?.data?.shop?.id ?? null;
   const shopName = result?.data?.shop?.name ?? null;
-  const initialState =
-    result?.data?.shop?.metafield?.jsonValue ?? defaultConfig;
+  const savedSettings = result?.data?.shop?.metafield?.jsonValue ?? null;
+  const initialState = savedSettings ?? initialConfig;
   const products = result?.data?.products.nodes ?? [];
   const checkoutPreviewProducts = products.slice(0, 2);
   const upsellPreviewProducts = products.slice(2, 5);
@@ -56,6 +60,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     shopId,
     shopName,
     initialState,
+    isConfigured: savedSettings !== null,
     checkoutPreviewProducts,
     upsellPreviewProducts,
     products: result,
@@ -128,6 +133,7 @@ export default function Index() {
     locationTotal,
     currencyCode,
     initialState,
+    isConfigured,
     upsellPreviewProducts,
     checkoutPreviewProducts,
     initialActivities,
@@ -141,6 +147,12 @@ export default function Index() {
     useState<CheckoutConfigType>(initialState);
   const [savedConfig, setSavedConfig] =
     useState<CheckoutConfigType>(initialState);
+  // Sidekick filled in the form before anything was ever saved. The first setup
+  // must be saveable even if the merchant keeps every default.
+  const [setupPending, setSetupPending] = useState(false);
+  const hasUnsavedChanges =
+    setupPending ||
+    JSON.stringify(checkoutConfig) !== JSON.stringify(savedConfig);
 
   const saveFetcher = useFetcher<{ success: boolean }>();
   const submittedConfig = useRef<CheckoutConfigType | null>(null);
@@ -200,14 +212,12 @@ export default function Index() {
     });
 
   useEffect(() => {
-    const hasChanges =
-      JSON.stringify(checkoutConfig) !== JSON.stringify(savedConfig);
-    if (hasChanges) {
+    if (hasUnsavedChanges) {
       shopifyBridge.saveBar.show("save-config");
     } else {
       shopifyBridge.saveBar.hide("save-config");
     }
-  }, [checkoutConfig, savedConfig, shopifyBridge]);
+  }, [hasUnsavedChanges, shopifyBridge]);
 
   // Report the save only once the server has confirmed the result
   useEffect(() => {
@@ -219,6 +229,7 @@ export default function Index() {
 
     if (saveFetcher.data?.success) {
       setSavedConfig(submitted);
+      setSetupPending(false);
       shopifyBridge.toast.show("✅ Changes saved");
     } else {
       shopifyBridge.toast.show("Could not save changes", { isError: true });
@@ -228,13 +239,9 @@ export default function Index() {
   const handleSave = () => {
     if (saving) return;
 
-    const {
-      upsell: { source, manualProducts },
-    } = checkoutConfig;
-
-
-    if (source === "manual" && manualProducts.length === 0) {
-      shopifyBridge.toast.show("Please select at least one manual product.");
+    const blocker = getSaveBlocker(checkoutConfig);
+    if (blocker) {
+      shopifyBridge.toast.show(blocker, { isError: true });
       return;
     }
     shopifyBridge.loading(true);
@@ -247,6 +254,7 @@ export default function Index() {
 
   const handleDiscard = () => {
     setCheckoutConfig(savedConfig);
+    setSetupPending(false);
     shopifyBridge.saveBar.hide("save-config");
   };
 
@@ -275,9 +283,67 @@ export default function Index() {
     }
   }, [fetcher.data]);
 
+  // Sidekick tools read the latest form through this ref, so they stay
+  // registered while the merchant types
+  const formState = useRef({ checkoutConfig, hasUnsavedChanges, isConfigured });
+  useEffect(() => {
+    formState.current = { checkoutConfig, hasUnsavedChanges, isConfigured };
+  }, [checkoutConfig, hasUnsavedChanges, isConfigured]);
+
+  useEffect(() => {
+    const unregisterRead = shopifyBridge.tools.register(
+      "get_stock_alert_settings",
+      () => ({
+        ...toSidekickSettings(formState.current.checkoutConfig),
+        has_unsaved_changes: formState.current.hasUnsavedChanges,
+      }),
+    );
+
+    const unregisterUpdate = shopifyBridge.tools.register(
+      "update_stock_alert_settings",
+      (input) => {
+        const result = applySidekickSettings(
+          formState.current.checkoutConfig,
+          input ?? {},
+        );
+        if ("errors" in result) {
+          return {
+            ok: false,
+            errors: result.errors,
+            note: "Nothing was changed.",
+          };
+        }
+
+        const { config } = result;
+        // Update the ref now so a second call right after builds on this one
+        formState.current.checkoutConfig = config;
+        setCheckoutConfig(config);
+        if (!formState.current.isConfigured) setSetupPending(true);
+
+        const blocker = getSaveBlocker(config);
+
+        return {
+          ok: true,
+          settings: toSidekickSettings(config),
+          note: blocker
+            ? `Changes are in the form, not saved. It can't be saved yet: ${blocker}`
+            : "Changes are in the form, not saved. The merchant must review them and click Save.",
+        };
+      },
+    );
+
+    return () => {
+      unregisterRead();
+      unregisterUpdate();
+    };
+  }, [shopifyBridge]);
+
   return (
     <s-page inlineSize="large">
-      <Banner stockAlertActive={checkoutConfig.stockAlert.enabled}/>
+      <Banner
+        stockAlertActive={checkoutConfig.stockAlert.enabled}
+        needsSetup={!isConfigured}
+      />
       <section className="relative -mt-12 grid grid-cols-1 items-start gap-6 px-3 pb-6 sm:px-6 lg:grid-cols-2">
         <div className="min-w-0">
           <s-stack gap="large">
