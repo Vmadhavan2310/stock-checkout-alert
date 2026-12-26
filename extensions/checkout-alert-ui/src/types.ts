@@ -13,6 +13,7 @@ export type CheckoutConfig = {
     allowRemove: boolean;
     lowStockMessage: string;
   };
+  upsell: { enabled: boolean };
 };
 
 export interface StockProfileData {

@@ -35,7 +35,7 @@ The product is in Collection A. Stock: Warehouse 1 = 4, Warehouse 2 = 6, Warehou
 - [ ] Create a **new** dev store with the Market-driven shipping preview selected. It can't be added to an existing store.
 - [ ] Add 3 locations, 2 collections, a few products, a parent market and a child market.
 - [ ] Move the Admin API from 2026-07 to **2026-10** (needed for `parentMarkets`).
-- [ ] Add the `read_markets` scope. Existing merchants must approve it.
+- [x] `read_markets` isn't needed: `read_markets_home` can read markets and their shipping (checked on a dev store, 2026-12-26).
 - [ ] Run the queries on the dev store and write down the answers:
   - [x] What does an empty `originLocations` list mean? The admin requires at least one location, so empty means not offered.
   - [ ] What does `conditions: null` on a rate group mean?

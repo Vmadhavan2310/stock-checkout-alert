@@ -24,6 +24,7 @@ const isSameAlert = (a: InventoryAlert, b: InventoryAlert) =>
  * Storage has no change event, so it is read on a short timer.
  */
 export function useInventoryAlert(
+  enabled: boolean,
   storage: Storage,
   country: string | undefined,
   line: StockLine,
@@ -32,6 +33,8 @@ export function useInventoryAlert(
   const key = stockKey(country, line);
 
   useEffect(() => {
+    if (!enabled) return;
+
     let active = true;
     let timeoutId: ReturnType<typeof setTimeout>;
 
@@ -57,8 +60,8 @@ export function useInventoryAlert(
       active = false;
       clearTimeout(timeoutId);
     };
-  }, [storage, key]);
+  }, [enabled, storage, key]);
 
   // After a line is swapped, ignore the previous variant's state
-  return alert.variantId === line.variantId ? alert : INITIAL_ALERT;
+  return enabled && alert.variantId === line.variantId ? alert : INITIAL_ALERT;
 }

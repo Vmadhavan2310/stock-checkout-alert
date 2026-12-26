@@ -7,6 +7,7 @@ export function parseConfig(raw: string | undefined): CheckoutConfig {
     return {
       ...DEFAULT_CONFIG,
       stockAlert: { ...DEFAULT_CONFIG.stockAlert, enabled: false },
+      upsell: { enabled: false },
     };
   }
 
@@ -20,6 +21,7 @@ export function parseConfig(raw: string | undefined): CheckoutConfig {
         ...DEFAULT_CONFIG.stockAlert,
         ...saved?.stockAlert,
       },
+      upsell: { ...DEFAULT_CONFIG.upsell, ...saved?.upsell },
     };
   } catch (error) {
     console.error("Checkout config parsing failed:", error);

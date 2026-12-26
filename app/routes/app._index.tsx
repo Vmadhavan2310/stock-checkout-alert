@@ -53,7 +53,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const locationTotal = result?.data?.locationsCount?.count ?? locations.length;
   const currencyCode = result?.data?.shop?.currencyCode ?? "USD";
   const shopId = result?.data?.shop?.id ?? null;
-  const shopName = result?.data?.shop?.name ?? null;
   const savedSettings = result?.data?.shop?.metafield?.jsonValue ?? null;
   const initialState = savedSettings ?? initialConfig;
   // Blocks in checkout need Shopify Plus; development stores can use them too
@@ -79,8 +78,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     locations,
     locationTotal,
     currencyCode,
-    shopId,
-    shopName,
     initialState,
     isConfigured: savedSettings !== null,
     isCompatible,
@@ -88,7 +85,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     onboardingCompleted: onboarding !== null,
     checkoutPreviewProducts,
     upsellPreviewProducts,
-    products: result,
     initialActivities,
     renderTime: Date.now(),
   };

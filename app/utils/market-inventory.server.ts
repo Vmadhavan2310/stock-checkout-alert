@@ -4,7 +4,6 @@ import { defaultConfig } from "../constants";
 import { canSellOut } from "./inventory-helpers.server";
 import {
   evaluateRegionalInventory,
-  getStockByLocation,
   resolveRegionShipping,
 } from "./market-shipping";
 import {
@@ -54,17 +53,11 @@ export async function processMarketInventory({
     .map(({ id }) => id);
   if (neverSoldOut.length > 0) {
     await clearRegionStock(db, context.shopId, neverSoldOut);
-    console.log("[shipping-engine] Can't sell out, cleared:", neverSoldOut);
   }
   if (variants.length === 0) return;
 
   const regionShipping = resolveRegionShipping(await marketsRequest);
   const lowStockThreshold = getLowStockThreshold(context.savedThreshold);
-
-  console.log(
-    "[shipping-engine] Stock by location:",
-    Object.fromEntries(getStockByLocation(context.inventoryLevels)),
-  );
 
   for (const variant of variants) {
     const regionalInventory = evaluateRegionalInventory({
@@ -80,21 +73,11 @@ export async function processMarketInventory({
       updatedAt,
     });
 
-    console.log(
-      "[shipping-engine] Final payload:",
-      JSON.stringify(regionalInventory, null, 2),
-    );
-
-    const saved = await saveRegionStock(db, {
+    await saveRegionStock(db, {
       shopId: context.shopId,
       variantId: variant.id,
       updatedAt: new Date(updatedAt),
       result: regionalInventory,
     });
-    console.log(
-      saved
-        ? "[shipping-engine] Saved to DB"
-        : "[shipping-engine] Skipped: a newer result is already saved",
-    );
   }
 }

@@ -162,6 +162,7 @@ function UpsellSlider() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [products, setProducts] = useState<RecommendedProduct[]>([]);
   const [loadingVariantId, setLoadingVariantId] = useState<string | null>(null);
+  const [addFailed, setAddFailed] = useState(false);
   const [outOfStockProducts, setOutOfStockProducts] =
     useState<OOSProdutType | null>(null);
 
@@ -191,14 +192,19 @@ function UpsellSlider() {
       const soldOutItem = outOfStockProducts?.soldOutItem ?? null;
       addingRef.current = true;
       setLoadingVariantId(variantId);
+      setAddFailed(false);
+      let added = false;
       try {
-        const added = await addOrReplaceVariant(
+        added = await addOrReplaceVariant(
           applyCartLinesChange,
           () => lines.value ?? [],
           variantId,
           soldOutItem?.variantId,
         );
-        if (!added) return;
+        if (!added) {
+          setAddFailed(true);
+          return;
+        }
 
         // Keep suggesting after the sold-out item is gone, also on reload
         if (soldOutItem) {
@@ -221,6 +227,8 @@ function UpsellSlider() {
         reportActivity(sessionToken, payload);
       } catch (error) {
         console.error("Add to cart failed:", error);
+        // The add itself may have worked before a later step failed
+        if (!added) setAddFailed(true);
       } finally {
         addingRef.current = false;
         setLoadingVariantId(null);
@@ -355,32 +363,42 @@ function UpsellSlider() {
         )}
       </s-stack>
 
-      {total === 1 ? (
-        <SingleProductUpsell
-          product={products[0]}
-          loading={loadingVariantId === getVariantId(products[0])}
-          onAdd={handleATC}
-        />
-      ) : (
-        <s-scroll-box maxInlineSize="600px" overflow="hidden">
-          <s-grid
-            gridTemplateColumns={columns}
-            gridTemplateRows={rows}
-            gap="small"
-            paddingBlock="base"
-          >
-            {visible.map((product) => (
-              <Card
-                key={getVariantId(product) ?? product.id}
-                product={product}
-                charsPerLine={charsPerLine}
-                loading={loadingVariantId === getVariantId(product)}
-                onAdd={handleATC}
-              />
-            ))}
-          </s-grid>
-        </s-scroll-box>
-      )}
+      <s-stack>
+        {total === 1 ? (
+          <SingleProductUpsell
+            product={products[0]}
+            loading={loadingVariantId === getVariantId(products[0])}
+            onAdd={handleATC}
+          />
+        ) : (
+          <s-scroll-box maxInlineSize="600px" overflow="hidden">
+            <s-grid
+              gridTemplateColumns={columns}
+              gridTemplateRows={rows}
+              gap="small"
+              paddingBlock="base"
+            >
+              {visible.map((product) => (
+                <Card
+                  key={getVariantId(product) ?? product.id}
+                  product={product}
+                  charsPerLine={charsPerLine}
+                  loading={loadingVariantId === getVariantId(product)}
+                  onAdd={handleATC}
+                />
+              ))}
+            </s-grid>
+          </s-scroll-box>
+        )}
+        {/* Always on the page, so screen readers announce the message */}
+        <s-stack accessibilityRole="alert">
+          {addFailed && (
+            <s-text tone="critical">
+              {shopify.i18n.translate("addFailed")}
+            </s-text>
+          )}
+        </s-stack>
+      </s-stack>
       {canSlide && filteredConfig.arrowPosition === "bottom" && (
         <s-stack alignItems="center">
           <Pager

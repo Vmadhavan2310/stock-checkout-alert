@@ -57,7 +57,7 @@ export async function getRecentActivities(
       createdAt: activity.createdAt,
       updatedAt: activity.updatedAt,
       event: activity.type,
-      variandId: activity.variantId,
+      variantId: activity.variantId,
       productTitle: activity.productTitle,
       productId: activity.productId
     };

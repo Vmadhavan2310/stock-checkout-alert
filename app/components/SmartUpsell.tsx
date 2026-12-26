@@ -7,7 +7,7 @@ import type {
   SmartUpsellType,
 } from "app/types";
 import { ProductListItem } from "./ProductListItem";
-import { LayoutPicker } from "app/routes/LayoutPicker";
+import { LayoutPicker } from "./LayoutPicker";
 import { fallbackImage } from "app/constants";
 import { formatCurrency } from "app/utils/format-currency";
 import selectProductsIcon from "../assets/select-products-icon.png";
@@ -71,8 +71,6 @@ export default function SmartUpsell({
           query: "status:active inventory_total:>0",
         },
       });
-
-      console.log(selectedProducts)
 
       if (!selectedProducts?.length) return;
       const parsedProducts: ManualUpsellProductType[] =

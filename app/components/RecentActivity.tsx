@@ -9,7 +9,7 @@ type ActivityItem = {
   message: string;
   createdAt: Date;
   updatedAt: Date;
-  variandId: string;
+  variantId: string;
   productTitle: string;
   productId: string | null;
 };
@@ -84,7 +84,7 @@ export default function RecentActivity({
     message: activity.message,
     time: formatRelativeTime(activity.updatedAt, referenceTime),
     event: activity.type,
-    variandId: activity.variandId,
+    variantId: activity.variantId,
     productTitle: activity.productTitle,
     productId: activity.productId,
   }));
@@ -94,7 +94,7 @@ export default function RecentActivity({
     message: activity.message,
     time: formatRelativeTime(activity.updatedAt, referenceTime),
     event: activity.type,
-    variandId: activity.variandId,
+    variantId: activity.variantId,
     productTitle: activity.productTitle,
     productId: activity.productId,
   }));
@@ -112,7 +112,6 @@ export default function RecentActivity({
       );
 
       const response = await activity.complete;
-      console.log("Variant intent completed:", response);
 
       if (response?.code === "error") {
         console.error("Variant intent error:", response.message);

@@ -26,7 +26,6 @@ async function updateStock(
   shop: string,
   { inventory_item_id, location_id, updated_at }: InventoryLevelPayload,
 ) {
-  const startedAt = Date.now();
   const inventoryItemId = `gid://shopify/InventoryItem/${inventory_item_id}`;
   const locationId = `gid://shopify/Location/${location_id}`;
 
@@ -39,7 +38,6 @@ async function updateStock(
         inventoryItemId,
         updatedAt: updated_at,
       });
-      console.log(`[shipping-engine] Finished in ${Date.now() - startedAt}ms`);
     } else {
       // Delivery profile shops
       const resp = await admin.graphql(GETSHOPLOCATIONANDVARIANTDETAILS, {
@@ -63,7 +61,6 @@ async function updateStock(
       const locationIds = getProfileLocationIds(fetchedData, locationId);
 
       if (!shouldProcessInventory(locationIds)) {
-        console.log("skipped");
         return;
       }
       const totalQuantity = getTotalAvailableQuantity(fetchedData, locationIds);

@@ -10,5 +10,6 @@
   "productSoldOut": "{{product}} est épuisé",
   "previousProducts": "Produits précédents",
   "nextProducts": "Produits suivants",
-  "pageStatus": "Page {{current}} sur {{total}}"
+  "pageStatus": "Page {{current}} sur {{total}}",
+  "addFailed": "Impossible d’ajouter l’article. Veuillez réessayer."
 }

@@ -32,14 +32,16 @@ function Index() {
   const productId = line.merchandise.product.id;
   const productTitle = line.merchandise.title;
 
-  const { stockAlert: stockConfig } = useCheckoutConfig(appMetafields);
+  const { stockAlert: stockConfig, upsell } = useCheckoutConfig(appMetafields);
+  // Smart upsell needs stock too: it shows when an item is sold out
+  const needsStock = stockConfig.enabled || upsell.enabled;
   const country = localization.country.value?.isoCode;
   const cartLines = lines.value ?? [];
 
   // Every line runs its own copy of this extension, so only the first one
   // calls the API, for the whole cart. The rest read its result from storage.
   useStockPolling({
-    enabled: cartLines[0]?.id === line.id,
+    enabled: needsStock && cartLines[0]?.id === line.id,
     country,
     stockLines: cartLines.map((l) => getStockLine(l, deliveryGroups.value)),
     threshold: stockConfig.lowStockThreshold,
@@ -47,6 +49,7 @@ function Index() {
     storage,
   });
   const inventoryAlert = useInventoryAlert(
+    needsStock,
     storage,
     country,
     getStockLine(line, deliveryGroups.value),

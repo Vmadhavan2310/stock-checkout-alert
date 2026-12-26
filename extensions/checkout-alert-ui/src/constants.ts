@@ -40,6 +40,7 @@ export const DEFAULT_CONFIG: CheckoutConfig = {
     allowRemove: true,
     lowStockMessage: "Only {{ Qty }} left in stock",
   },
+  upsell: { enabled: true },
 };
 
 export const INITIAL_ALERT: InventoryAlert = {
