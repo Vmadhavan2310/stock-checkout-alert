@@ -227,6 +227,7 @@ export default function RecentActivity({
       )}
       <s-modal id="activities" heading="Activity Logs">
         <s-table
+          variant="auto"
           paginate
           hasNextPage={!nextDisabled}
           hasPreviousPage={!prevDisabled}
@@ -235,18 +236,18 @@ export default function RecentActivity({
           loading={isLoading}
         >
           <s-table-header-row>
-            <s-table-header listSlot="primary">
+            <s-table-header listSlot="kicker">
               <s-stack direction="inline">
                 <s-text>Time</s-text>
               </s-stack>
             </s-table-header>
-            <s-table-header listSlot="secondary">
+            <s-table-header listSlot="primary">
               <s-stack direction="inline" justifyContent="center">
                 <s-text>Logs</s-text>
               </s-stack>
             </s-table-header>
 
-            <s-table-header listSlot="secondary">
+            <s-table-header listSlot="inline">
               <s-stack direction="inline" justifyContent="center">
                 <s-text>Event</s-text>
               </s-stack>
@@ -266,13 +267,13 @@ export default function RecentActivity({
                   </s-table-cell>
                   <s-table-cell>
                     <s-stack
-                      direction="inline"
+                      direction="block"
                       background={index % 2 ? "subdued" : "strong"}
                       paddingBlock="small-400"
                       paddingInline="small"
                     >
                       {activity.event === "REPLACED" ? (
-                        <s-stack direction="inline" gap="small-500">
+                        <span>
                           {productId !== null ? (
                             <s-link
                               onClick={() =>
@@ -285,9 +286,9 @@ export default function RecentActivity({
                             truncateTitle(activity.productTitle, 'VIEW_TITLE_LENGTH')
                           )}{" "}
                           {activity.message}
-                        </s-stack>
+                        </span>
                       ) : (
-                        <s-stack direction="inline" gap="small-500">
+                        <span>
                           {activity.message}{" "}
                           {productId !== null ? (
                             <s-link
@@ -300,8 +301,8 @@ export default function RecentActivity({
                           ) : (
                             truncateTitle(activity.productTitle, 'VIEW_TITLE_LENGTH')
                           )}
-                        </s-stack>
-                      )}{" "}
+                        </span>
+                      )}
                     </s-stack>
                   </s-table-cell>
                   <s-table-cell>
