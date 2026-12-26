@@ -1,17 +1,31 @@
 import type { ActionFunctionArgs } from "react-router";
+import {
+  deleteShopData,
+  deleteShopDataBefore,
+  isInstalled,
+} from "app/utils/shop-data.server";
 import { authenticate } from "../shopify.server";
-import db from "../db.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { shop, session, topic } = await authenticate.webhook(request);
-  // Webhook requests can trigger multiple times and after an app has already been uninstalled.
-  // If this webhook already ran, the session may have been deleted previously.
-  if (session) {
-    await db.session.deleteMany({ where: { shop } });
+  const { shop, admin, triggeredAt } = await authenticate.webhook(request);
+
+  try {
+    if (!(await isInstalled(admin))) {
+      await deleteShopData(shop);
+      return new Response();
+    }
+
+    // Arrived late: the shop has already reinstalled, so keep its new data
+    const uninstalledAt = new Date(triggeredAt ?? NaN);
+    if (Number.isNaN(uninstalledAt.getTime())) {
+      throw new Error("Missing uninstall time");
+    }
+    await deleteShopDataBefore(shop, uninstalledAt);
+
+    return new Response();
+  } catch (error) {
+    // Not a 200, so Shopify sends the webhook again
+    console.error("[uninstall-webhook] Deleting shop data failed:", error);
+    return new Response("Processing failed", { status: 503 });
   }
-
-  // Show onboarding again if the shop reinstalls
-  await db.onboardingStatus.deleteMany({ where: { shop } });
-
-  return new Response();
 };
