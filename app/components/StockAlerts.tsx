@@ -30,7 +30,7 @@ export default function StockAlerts({
       />
       <div className="my-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <h4 className="mb-2">Low stock at or below</h4>
+          <p aria-hidden="true" className="mb-2">Low stock at or below</p>
           <s-number-field
             label="Low stock at or below"
             labelAccessibilityVisibility="exclusive"
@@ -59,7 +59,7 @@ export default function StockAlerts({
           />
         </div>
         <div>
-          <h4 className="mb-2">Low stock message</h4>
+          <p aria-hidden="true" className="mb-2">Low stock message</p>
           <s-text-field
             label="Low stock message"
             labelAccessibilityVisibility="exclusive"

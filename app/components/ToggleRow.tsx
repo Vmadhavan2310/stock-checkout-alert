@@ -13,32 +13,28 @@ export default function ToggleRow<T extends StockAlertType | SmartUpsellType>({
   handleToggle,
   toggleKey,
 }: ToggleRowProps<T>) {
+  const Title = heading ? "h2" : "h3";
+
   return (
-    <div
-      className={`flex justify-between gap-4 items-center`}
-    >
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          {icon && (
-            <img
-              src={icon}
-              alt=""
-              aria-hidden="true"
-              className="h-12 w-12 shrink-0"
-            />
-          )}
-          {heading ? (
-            <div>
-
-            <h2 className="font-['Space_Grotesk'] text-xl font-bold">
-              {title}
-            </h2>
-                    <p className="text-xs text-[#616161]">{description}</p>
-
-            </div>
-          ) : (
-            <h4>{title}</h4>
-          )}
+    <div className="flex items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-2">
+        {icon && (
+          <img
+            src={icon}
+            alt=""
+            aria-hidden="true"
+            className="h-12 w-12 shrink-0"
+          />
+        )}
+        <div className="min-w-0">
+          <Title
+            className={
+              heading ? "font-['Space_Grotesk'] text-xl font-bold" : undefined
+            }
+          >
+            {title}
+          </Title>
+          <p className="text-xs text-[#616161]">{description}</p>
         </div>
       </div>
       <s-switch

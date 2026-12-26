@@ -1,5 +1,7 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
+export const meta = () => [{ title: "Tarchon Checkout Stock Alerts" }];
+
 export default function App() {
   return (
     <html lang="en">

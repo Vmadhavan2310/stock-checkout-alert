@@ -157,7 +157,7 @@ export default function SmartUpsell({
       />
       <div className="my-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="sm:col-span-2">
-          <h4 className="mb-2">Section title</h4>
+          <p aria-hidden="true" className="mb-2">Section title</p>
           <s-text-field
             label="Section title"
             labelAccessibilityVisibility="exclusive"
@@ -173,7 +173,7 @@ export default function SmartUpsell({
           />
         </div>
         <div>
-          <h4 className="mb-2">Products shown</h4>
+          <p aria-hidden="true" className="mb-2">Products shown</p>
           <s-select
             label="Products shown"
             labelAccessibilityVisibility="exclusive"
@@ -199,7 +199,7 @@ export default function SmartUpsell({
       <fieldset className="mt-4 grid grid-cols-1 gap-3 border-0 p-0 sm:grid-cols-3">
         <legend className="sr-only">Recommendation source</legend>
         {options.map((option) => (
-          <label key={option.value} className="cursor-pointer">
+          <label key={option.value} className="relative cursor-pointer">
             <input
               type="radio"
               name="upsell_source"
@@ -213,7 +213,7 @@ export default function SmartUpsell({
               }
               className="peer sr-only"
             />
-            <span className="flex h-12 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-xs font-medium text-gray-700 transition-all hover:border-gray-300 hover:bg-[#A3F3C5]/15 peer-checked:border-[#121418] peer-checked:bg-[#121418] peer-checked:text-white peer-checked:ring-2 peer-checked:ring-[#A3F3C5]/60 peer-checked:hover:bg-[#1d232c] peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
+            <span className="flex h-12 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-xs font-medium text-gray-700 transition-all hover:border-gray-300 hover:bg-[#A3F3C5]/15 peer-checked:border-[#121418] peer-checked:bg-[#121418] peer-checked:text-white peer-checked:ring-2 peer-checked:ring-[#A3F3C5]/60 peer-checked:hover:bg-[#1d232c] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#12161c]">
               {option.label}
             </span>
           </label>

@@ -88,56 +88,67 @@ function Index() {
     productId
   );
 
-  if (isZeroAlert) {
-    return (
+  const alertText = isZeroAlert
+    ? shopify.i18n.translate("outOfStock")
+    : isLowAlert
+      ? formatLowStockMessage(
+          stockConfig.lowStockMessage,
+          stockConfig.showExactQuantity ? inventoryAlert.inventoryQty : null,
+          shopify.i18n.translate("lowStock"),
+        )
+      : null;
+
+  // The status regions stay on the page even when empty: screen readers only
+  // announce text that is added to a region they already know about
+  return (
+    <s-stack
+      direction="inline"
+      gap="small-300"
+      alignItems="center"
+      paddingBlockStart={alertText ? "small-500" : "none"}
+    >
       <s-stack
+        accessibilityRole="status"
         direction="inline"
         gap="small-300"
         alignItems="center"
-        paddingBlockStart="small-500"
       >
-        <s-badge tone="critical">{shopify.i18n.translate("outOfStock")}</s-badge>
-        {stockConfig.allowRemove && (
-          <s-button
-            variant="secondary"
-            loading={removal === "pending"}
-            accessibilityLabel={shopify.i18n.translate("removeProduct", {
-              product: productTitle,
-            })}
-            onClick={handleRemove}
-          >
-            {shopify.i18n.translate("remove")}
-          </s-button>
+        {alertText && (
+          <>
+            {/* Says which item it is; the alert alone doesn't */}
+            <s-text accessibilityVisibility="exclusive">{productTitle}:</s-text>
+            {isZeroAlert ? (
+              <s-badge tone="critical">{alertText}</s-badge>
+            ) : (
+              <>
+                <s-icon type="alert-triangle" tone="warning" />
+                <s-text type="small" tone="warning">
+                  {alertText}
+                </s-text>
+              </>
+            )}
+          </>
         )}
-        {removal === "failed" && (
+      </s-stack>
+      {isZeroAlert && stockConfig.allowRemove && (
+        <s-button
+          variant="secondary"
+          loading={removal === "pending"}
+          accessibilityLabel={shopify.i18n.translate("removeProduct", {
+            product: productTitle,
+          })}
+          onClick={handleRemove}
+        >
+          {shopify.i18n.translate("remove")}
+        </s-button>
+      )}
+      <s-stack accessibilityRole="alert">
+        {isZeroAlert && removal === "failed" && (
           <s-text tone="critical">
             {shopify.i18n.translate("removeFailed")}
           </s-text>
         )}
       </s-stack>
-    );
-  }
-
-  if (!isLowAlert) return null;
-  
-  const lowStockMessage = formatLowStockMessage(
-    stockConfig.lowStockMessage,
-    stockConfig.showExactQuantity ? inventoryAlert.inventoryQty : null,
-    shopify.i18n.translate("lowStock"),
-  );
-
-  return (
-    <s-box
-      background="transparent"
-      borderRadius="base"
-      paddingBlockStart="small-500"
-    >
-      <s-stack direction="inline" gap="small-300" alignItems="center">
-        <s-icon type="alert-triangle" tone="warning" />
-        <s-text type="small" tone="warning">
-          {lowStockMessage}
-        </s-text>
-      </s-stack>
-    </s-box>
+    </s-stack>
   );
 }

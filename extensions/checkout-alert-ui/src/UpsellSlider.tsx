@@ -347,7 +347,8 @@ function UpsellSlider() {
 
         {canSlide && filteredConfig.arrowPosition === "top" && (
           <Pager
-            label={`${activeStep + 1}/${stepCount}`}
+            current={activeStep + 1}
+            total={stepCount}
             onPrev={handlePrev}
             onNext={handleNext}
           />
@@ -383,7 +384,8 @@ function UpsellSlider() {
       {canSlide && filteredConfig.arrowPosition === "bottom" && (
         <s-stack alignItems="center">
           <Pager
-            label={`${activeStep + 1}/${stepCount}`}
+            current={activeStep + 1}
+            total={stepCount}
             onPrev={handlePrev}
             onNext={handleNext}
           />
@@ -394,11 +396,13 @@ function UpsellSlider() {
 }
 
 function Pager({
-  label,
+  current,
+  total,
   onPrev,
   onNext,
 }: {
-  label: string;
+  current: number;
+  total: number;
   onPrev: () => void;
   onNext: () => void;
 }) {
@@ -410,7 +414,14 @@ function Pager({
       >
         <s-icon type="chevron-left" />
       </s-clickable>
-      <s-text color="subdued">{label}</s-text>
+      <s-stack accessibilityRole="status">
+        <s-text color="subdued" accessibilityVisibility="hidden">
+          {`${current}/${total}`}
+        </s-text>
+        <s-text accessibilityVisibility="exclusive">
+          {shopify.i18n.translate("pageStatus", { current, total })}
+        </s-text>
+      </s-stack>
       <s-clickable
         accessibilityLabel={shopify.i18n.translate("nextProducts")}
         onClick={onNext}

@@ -33,9 +33,9 @@ export default function UpsellPreview({
         <h3 className="text-base font-bold text-white">{title}</h3>
         {canSlide && smartUpsell.arrowPosition === "top" && (
           <div className="flex items-center">
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft aria-hidden="true" className="h-4 w-4" />
             1/{stepCount}
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </div>
         )}
       </div>
@@ -105,12 +105,12 @@ export default function UpsellPreview({
                       {product.productTitle}
                     </h4>
                     {showVariant && (
-                      <h6 className="truncate text-[#808080]">
+                      <p className="truncate text-[#a0a6b0]">
                         {product.variantTitle}
-                      </h6>
+                      </p>
                     )}
                   </div>
-                  <h6 className="text-[#a3f0c4]">{product.price}</h6>
+                  <p className="text-[#a3f0c4]">{product.price}</p>
                   {!compact && (
                     <button
                       type="button"
@@ -139,9 +139,9 @@ export default function UpsellPreview({
       </ul>
       {canSlide && smartUpsell.arrowPosition === "bottom" && (
         <div className="flex items-center justify-center pt-4">
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft aria-hidden="true" className="h-4 w-4" />
           1/{stepCount}
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </div>
       )}
     </div>

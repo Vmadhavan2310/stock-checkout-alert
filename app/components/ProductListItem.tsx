@@ -61,7 +61,7 @@ export function ProductListItem({
           onMouseDown={() => setCanDrag(true)}
           onMouseUp={() => setCanDrag(false)}
           onKeyDown={handleReorderKeyDown}
-          className="cursor-grab text-gray-400 hover:text-gray-600 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="cursor-grab text-gray-500 hover:text-gray-700 active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12161c]"
         >
           <svg
             aria-hidden="true"
@@ -88,9 +88,9 @@ export function ProductListItem({
 
         {/* Title & Price/Stock */}
         <div className="min-w-0">
-          <h4 className="truncate text-[15px] font-semibold text-gray-900">
+          <h3 className="truncate text-[15px] font-semibold text-gray-900">
             {product.productTitle}
-          </h4>
+          </h3>
           <p className="mt-0.5 truncate text-[13px] text-gray-500">
             {product.variantTitle}{" "}
             <span aria-hidden="true" className="mx-1">

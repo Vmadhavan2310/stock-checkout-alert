@@ -38,7 +38,10 @@ export function RowProductUpsell({
         justifyContent="start"
       >
         <s-grid-item>
-          <s-product-thumbnail src={product.images?.edges[0]?.node?.url} />
+          <s-product-thumbnail
+            src={product.images?.edges[0]?.node?.url}
+            alt={productTitle}
+          />
         </s-grid-item>
 
         <s-grid-item overflow="hidden">

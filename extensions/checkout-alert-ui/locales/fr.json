@@ -9,5 +9,6 @@
   "soldOut": "Épuisé",
   "productSoldOut": "{{product}} est épuisé",
   "previousProducts": "Produits précédents",
-  "nextProducts": "Produits suivants"
+  "nextProducts": "Produits suivants",
+  "pageStatus": "Page {{current}} sur {{total}}"
 }
